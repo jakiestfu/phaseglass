@@ -20,3 +20,13 @@ The default [hero.json](../site/hero.json) plays ten shots for two seconds each.
 - To build the page with an alternate configuration, run `cargo run --locked --example homepage -- --reel path/to/config.json`. The next default build restores the shots in `site/hero.json`.
 
 Select any timeline segment to pause on a scene. Select its name for the experiment details. Playback pauses offscreen and starts paused with reduced motion.
+
+## Publishing
+
+The [publish workflow](../.github/workflows/publish.yml) runs on pushes to main and can be started from Actions. It tests the workspace, builds the Apple silicon app on macOS 26 and verifies the signature inside the ZIP. The build uses ad hoc signing and has no Apple notarization.
+
+To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip` and its SHA-256 checksum. It preserves published versions on subsequent pushes. The deployment waits until the latest release contains the matching download.
+
+Pages serves `target/pages/index.html` and a separate MP4. All download buttons use [the latest release asset](https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip). To preview this build, run `cargo run --release --locked --example homepage -- --pages`.
+
+To update the reel, edit `site/hero.json` and run `scripts/render-hero.py --publish` on a Mac with Metal. Commit the configuration and `site/media/` together. The workflow checks their hashes and reuses those frames without requiring a GPU on the build runner. The offline page still embeds the movie and looks for a local ZIP.

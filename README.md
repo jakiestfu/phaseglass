@@ -1,10 +1,36 @@
-# Phaseglass
+<p align="center">
+  <img src="assets/AppIcon.png" width="108" alt="Phaseglass optical P">
+</p>
+<h1 align="center">Phaseglass</h1>
+<p align="center">An interactive physics lab where you can change an experiment as it runs and see how the whole system responds.</p>
+<p align="center">
+  <a href="https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip"><strong>Download for Mac</strong></a>
+  · <a href="https://jakiestfu.github.io/phaseglass/">Watch the reel</a>
+  · <a href="#build-from-source">Build from source</a>
+  · <a href="docs/performance.md">Benchmark guide</a>
+</p>
 
-Phaseglass is an interactive physics lab where you can build an experiment, change it as it runs, and watch the effects unfold across the system.
+![Newton’s prism on the native Mac optical bench, with the glass inspector and power spectrum](docs/newton.png)
 
-![Light bending around a rotating black hole in the Photon rings simulation](docs/photon-rings.png)
+**Apple silicon · macOS 26 or later.** Unzip the download and move Phaseglass to Applications. The [release](https://github.com/jakiestfu/phaseglass/releases/latest) is ad hoc signed. Apple hasn’t notarized it, so macOS may block the first launch.
 
-## Run locally
+## Inside the lab
+
+Rotate **Newton’s prism** to split white light. Try a different glass and watch where the colors land. The lab has 12 optical benches and 95 [guided studies](docs/studies.md). On Mac, **⌘L** opens 60 [interactive simulations](docs/worlds.md).
+
+| [Paint with heat](docs/paint.png) | [Accelerator](docs/accelerator.png) |
+| --- | --- |
+| ![Heat deposited along a hand-drawn path over a metal plate](docs/paint.png) | ![Seeded free-electron laser with the accelerator stages and pulse plot](docs/accelerator.png) |
+| Draw a path across a plate and scrub through time to see heat spread. | Adjust the RF phase and follow its effect on the laser pulse. |
+| **[Photon rings](docs/photon-rings.png)** | **[Tidal bridges](docs/tidal-bridges.png)** |
+| ![Light bending around a spinning black hole](docs/photon-rings.png) | ![Two galaxies pulling tidal tails from each other](docs/tidal-bridges.png) |
+| Orbit the disk and change the spin to explore gravitational lensing. | Launch a star into a galaxy encounter. Rewind and try a different angle. |
+
+In Simulations, **Space** pauses playback, **⇧⌘T** switches between Luminous and Technical, and **⇧⌘P** hides the interface. Press **Esc** to bring it back.
+
+[Connect experiments](docs/systems.md) · [Explore the double slit](docs/double-slit.md) · [Model limits and roadmap](PLANS.md)
+
+## Build from source
 
 Install [stable Rust](https://rustup.rs/) (1.89 or newer). The native Mac app requires macOS 26 or newer and Xcode 26 or newer with its command line tools.
 
@@ -15,14 +41,6 @@ cargo run --release --locked
 ```
 
 On Linux and Windows the same command launches the portable egui app, which includes the optical benches and guided studies. To try it on macOS, add `--features portable`.
-
-## Try an experiment
-
-Start with **Newton’s prism**. Rotate the prism to split white light, then change the glass and compare where the colors land. The lab includes 12 optical benches and 95 [guided studies](docs/studies.md).
-
-On Mac, press **⌘L** to explore 60 [interactive simulations](docs/worlds.md). Open **Photon rings**, drag to orbit the disk, then change the spin. **Space** pauses playback, **⇧⌘T** switches between Luminous and Technical, and **⇧⌘P** hides the interface. Press **Esc** to bring it back.
-
-[Connect experiments](docs/systems.md) · [Explore the double slit](docs/double-slit.md) · [Read the model limits and roadmap](PLANS.md)
 
 ## Check performance on Mac
 
@@ -35,7 +53,8 @@ FULLSCREEN=1 PROFILE=1 SCENES=studio,gr-kerr,gr-flare SECONDS_PER_CASE=3 scripts
 
 The audit exits with an error if a sample averages below **60 FPS**, its 95th-percentile frame interval exceeds **20 ms**, or a scene takes over **200 ms** to open. See the [benchmark guide](docs/performance.md) for rendering modes, GPU timing and per-suite checks.
 
-## Build and test
+<details>
+<summary>Build, test and publishing commands</summary>
 
 The [download page and video](docs/site.md) also require Python 3 and FFmpeg with libx264 and ffprobe on a Mac with Metal.
 
@@ -47,9 +66,12 @@ The [download page and video](docs/site.md) also require Python 3 and FFmpeg wit
 | Replay a parameter scan | `cargo run --release --locked -- --replay experiments/compression.json > scan.csv` |
 | Package the Mac app and [download page](docs/site.md) | `scripts/package-mac.sh` |
 | Launch the packaged app | `open target/release/Phaseglass.app` |
-| Rebuild the download page only | `cargo run --release --locked --example homepage` |
+| Build the offline download page | `cargo run --release --locked --example homepage` |
 | Render the [homepage video](docs/site.md#homepage-video) and rebuild the page | `scripts/render-hero.py` |
+| Build [GitHub Pages](docs/site.md#publishing) | `cargo run --release --locked --example homepage -- --pages` |
 | Refresh the [app icons](assets/ICON.md) | `mkdir -p target/Phaseglass.iconset && xcrun swift scripts/icon.swift target/Phaseglass.iconset --refresh` |
+
+</details>
 
 <details>
 <summary>Native previews and timings</summary>

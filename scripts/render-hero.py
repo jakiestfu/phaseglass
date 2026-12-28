@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Render catalog shots through Phaseglass and encode a silent web loop."""
 import argparse
+import hashlib
 import json
+import shutil
 import math
 import os
 from pathlib import Path
@@ -54,12 +56,29 @@ def render(config, output, sheet):
             raise SystemExit("Incomplete hero reel.")
 
 
+def publish_media(movie):
+    """Keep the Pages deployment independent of Metal and FFmpeg on CI."""
+    media = Path("site/media")
+    media.mkdir(exist_ok=True)
+    poster = media / "hero.jpg"
+    sp.run(["ffmpeg", "-v", "error", "-y", "-i", movie, "-frames:v", "1",
+            "-vf", "scale=1440:-1", "-q:v", "2", poster], check=True)
+    clip = media / "hero.mp4"
+    shutil.copyfile(movie, clip)
+    with (media / "SHA256SUMS").open("w") as out:
+        for path in (Path("site/hero.json"), poster, clip):
+            print(hashlib.sha256(path.read_bytes()).hexdigest(), path, sep="  ", file=out)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", nargs="?", type=Path, default=ROOT / "site/hero.json")
     parser.add_argument("--sheet", action="store_true", help="Preview one still per shot")
     parser.add_argument("--movie-only", action="store_true", help="Skip the HTML build")
+    parser.add_argument("--publish", action="store_true", help="Refresh the checked-in Pages media")
     args = parser.parse_args()
+    if args.publish and (args.sheet or args.config.resolve() != ROOT / "site/hero.json"):
+        parser.error("--publish requires the default reel and cannot be used with --sheet")
     source = args.config.resolve()
     os.chdir(ROOT)
     recipe = source.read_bytes()
@@ -80,6 +99,8 @@ def main():
     if args.sheet:
         return
     Path("target/hero-config.json").write_bytes(recipe)
+    if args.publish:
+        publish_media(destination)
     if not args.movie_only:
         sp.run(["cargo", "run", "--locked", "--example", "homepage", "--", "--reel", source], check=True)
 

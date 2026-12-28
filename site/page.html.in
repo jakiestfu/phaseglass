@@ -189,13 +189,13 @@ footer a:hover { color: white }
     <header>
       <a class="brand" href="#overview"><img class="icon" alt="">Phaseglass</a>
       <nav class="flex" aria-label="Main"><a href="#overview">Overview</a><a href="#lab">Inside the lab</a><a href="#catalog">Experiments</a></nav>
-      <a class="secondary flex" download href="Phaseglass.zip">Download<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+      <a class="secondary flex" href="{{download}}">Download<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
     </header>
     <div class="intro">
       <h1>Physics in<br>motion.</h1>
       <p>A real-time physics lab for Mac. Explore {{total}} experiments, from a single photon to a pair of colliding galaxies.</p>
       <div class="actions flex">
-        <a class="cta" download href="Phaseglass.zip"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+        <a class="cta" href="{{download}}"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
         <a class="github circle" href="https://github.com/jakiestfu/phaseglass" aria-label="View Phaseglass on GitHub" title="View Phaseglass on GitHub">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
         </a>
@@ -254,8 +254,9 @@ footer a:hover { color: white }
   <img class="sky" alt="">
   <img class="icon" alt="">
   <h2>Phaseglass for Mac.</h2>
-  <a class="cta" href="Phaseglass.zip" download><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+  <a class="cta" href="{{download}}"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
   <div class="requirements">Free &nbsp;·&nbsp; Version {{version}} &nbsp;·&nbsp; macOS 26+ &nbsp;·&nbsp; {{architecture}}</div>
+  <p class="requirements">Ad hoc signed. Apple has not notarized this build, so macOS may block it on first open.</p>
 </section>
 </main>
 <footer class="wrap flex between"><span>Phaseglass</span><a href="#overview">Back to top ↑</a></footer>
@@ -427,7 +428,7 @@ render();
   const video = $('.film video');
   // Keep the large payload after the poster, download links and searchable catalog.
   const movie = '{{movie}}';
-  video.src = Uint8Array.fromBase64
+  video.src = !movie ? "hero.mp4" : Uint8Array.fromBase64
     ? URL.createObjectURL(new Blob([Uint8Array.fromBase64(movie)], {type: 'video/mp4'}))
     : 'data:video/mp4;base64,' + movie;
   const experiments = [...data.simulations, ...data.studies];

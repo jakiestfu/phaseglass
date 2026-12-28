@@ -35,9 +35,10 @@ mkdir -p "$out/Phaseglass.iconset"
 xcrun swift scripts/icon.swift "$out/Phaseglass.iconset"
 iconutil -c icns "$out/Phaseglass.iconset" -o "$app/Contents/Resources/Phaseglass.icns"
 codesign --force --sign - "$app"
+codesign --verify --deep --strict "$app"
 printf 'Built %s\n' "$app"
 
 # Keep the download and its inventory together for static hosting.
-cargo run --release --locked --example homepage
+cargo run --release --locked --example homepage -- "$@"
 ditto -c -k --keepParent "$app" site/Phaseglass.zip
 printf 'Built site/Phaseglass.zip\n'

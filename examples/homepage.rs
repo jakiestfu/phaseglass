@@ -1,4 +1,4 @@
-//! Build the offline download page from the same registries as the Mac lab.
+//! Build the local download page or GitHub Pages site from the same registries as the Mac lab.
 #[path = "../src/labs.rs"]
 mod labs;
 
@@ -129,14 +129,16 @@ fn image(path: &Path) -> String {
 fn main() {
     let mut data = catalog();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    let pages = args == ["--pages"];
     let config = match args.as_slice() {
+        [_] if pages => Path::new("site/hero.json"),
         [] => Path::new("site/hero.json"),
         [flag] if flag == "--catalog" => {
             println!("{data}");
             return;
         }
         [flag, config] if flag == "--reel" => Path::new(config),
-        _ => panic!("Usage: homepage [--catalog | --reel CONFIG]"),
+        _ => panic!("Usage: homepage [--pages | --catalog | --reel CONFIG]"),
     };
     let recipe = fs::read(config).expect("Cannot read hero configuration");
     let reel: serde_json::Value = serde_json::from_slice(&recipe).unwrap();
@@ -160,7 +162,17 @@ fn main() {
 
     // The movie is generated locally. Only reuse it with its original shot list and settings.
     let movie = Path::new("site/hero.mp4");
-    if !movie.is_file() || fs::read("target/hero-config.json").ok().as_ref() != Some(&recipe) {
+    if pages {
+        let check = Command::new("shasum")
+            .args(["-a", "256", "-c", "site/media/SHA256SUMS"])
+            .status()
+            .unwrap();
+        assert!(
+            check.success(),
+            "Refresh Pages media with scripts/render-hero.py --publish"
+        );
+    } else if !movie.is_file() || fs::read("target/hero-config.json").ok().as_ref() != Some(&recipe)
+    {
         let status = Command::new("scripts/render-hero.py")
             .arg("--movie-only")
             .arg(config)
@@ -190,10 +202,25 @@ fn main() {
         page.replace_range(start..end + 2, &url);
     }
     page = page.replace("{{catalog}}", &data.to_string().replace('<', "\\u003c"));
-    page = page
-        .replace("{{poster}}", &poster(movie))
-        .replace("{{movie}}", &encode_file(movie));
+    let output = if pages {
+        fs::create_dir_all("target/pages").unwrap();
+        fs::copy("site/media/hero.mp4", "target/pages/hero.mp4").unwrap();
+        page = page
+            .replace(
+                "{{download}}",
+                "https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip",
+            )
+            .replace("{{poster}}", &image(Path::new("site/media/hero.jpg")))
+            .replace("{{movie}}", "");
+        "target/pages/index.html"
+    } else {
+        page = page
+            .replace("{{download}}", "Phaseglass.zip")
+            .replace("{{poster}}", &poster(movie))
+            .replace("{{movie}}", &encode_file(movie));
+        "site/index.html"
+    };
     assert!(!page.contains("{{"), "Unfilled page template");
-    fs::write("site/index.html", page).unwrap();
-    println!("Built site/index.html with {count} experiments");
+    fs::write(output, page).unwrap();
+    println!("Built {output} with {count} experiments");
 }
