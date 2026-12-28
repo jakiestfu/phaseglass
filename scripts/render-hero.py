@@ -62,10 +62,12 @@ def main():
     args = parser.parse_args()
     source = args.config.resolve()
     os.chdir(ROOT)
-    config = json.loads(source.read_text())
+    recipe = source.read_bytes()
+    config = json.loads(recipe)
     if not config["shots"]:
         parser.error("Choose at least one shot")
     sp.run(["cargo", "build", "--locked"], check=True)
+    Path("target").mkdir(exist_ok=True)
     destination = Path("site/hero.mp4")
     if args.sheet:
         config.update(width=960)
@@ -74,8 +76,11 @@ def main():
         result = Path(temp) / destination.name
         render(config, result, args.sheet)
         result.replace(destination)
-    print(f"Built {destination}")
-    if not args.sheet and not args.movie_only:
+    print(f"Built {destination}", flush=True)
+    if args.sheet:
+        return
+    Path("target/hero-config.json").write_bytes(recipe)
+    if not args.movie_only:
         sp.run(["cargo", "run", "--locked", "--example", "homepage", "--", "--reel", source], check=True)
 
 

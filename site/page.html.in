@@ -34,15 +34,29 @@ nav a:hover, nav a:first-child { color: white }
 .circle { width: 44px; height: 44px; justify-content: center }
 .sky { position: absolute; pointer-events: none; z-index: -1; inset: 0 }
 .sky { width: 100%; height: 100%; object-fit: cover; opacity: .18; mask-image: linear-gradient(105deg, #0007, black 68%); filter: saturate(.5) contrast(1.13) }
-.intro { align-self: center; padding: 24px 0 35px; width: fit-content; z-index: 1; pointer-events: none }
-.intro a { pointer-events: auto }
+.intro { align-self: center; padding: 24px 0 35px; width: fit-content; z-index: 1 }
 h1 { font-size: clamp(88px, min(8.9vw, 15svh), 164px); line-height: .94; font-weight: 600; letter-spacing: -.035em; margin-left: -.053em }
 .intro p { color: #c2c2ca; font-size: clamp(19px, 1.5vw, 25px); line-height: 1.45; letter-spacing: -.012em; max-width: 21em; margin: 30px 0 34px; text-wrap: pretty }
 .cta { gap: 10px; width: fit-content; color: #09090b; background: #fafafa; padding: 16px 28px; font-size: 18px; line-height: 24px; font-weight: 600; border-radius: 60px; letter-spacing: -.014em; transition: transform .22s, background .22s }
 .cta svg { fill: currentColor; stroke: none; height: 22px; width: 21px; margin: -3px 0 0 -2px }
 .cta:hover { transform: translateY(-2px); background: #e3e3e7 }
+.actions { gap: 12px }
+.github { width: 56px; height: 56px; flex-shrink: 0 }
+.github svg { width: 25px; height: 25px; stroke: none; fill: currentColor }
 .requirements { margin-top: 15px; font-size: 13px; color: var(--dim); letter-spacing: -.005em }
-.caption { text-align: left; margin-left: 13px; line-height: 1.4 }
+.film { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #0002 24%, #0004 36%, black 61%) }
+.film video { width: 136%; height: 100%; object-fit: cover; display: block;
+  mask-image: linear-gradient(#0002, black 24%, black 72%, #0001) }
+.player { display: grid; grid-template-columns: auto minmax(215px, 24%) 1fr auto; align-items: center; gap: 20px; padding-bottom: clamp(32px, 5.5svh, 68px) }
+.timeline button { flex: 1; height: 44px; display: flex; align-items: center; padding-inline: min(.15vw, 3px) }
+.timeline button::before { content: ""; height: 3px; width: 100%; border-radius: 3px; background: #ffffff45 }
+.timeline button[aria-current]::before { background: white }
+.timeline button[aria-current] ~ button::before { background: #ffffff38 }
+.timeline button:hover::before, .timeline button[aria-current] ~ button:hover::before { background: #fffc; height: 5px }
+.counter { font: 13px ui-monospace, monospace; color: var(--dim); white-space: nowrap }
+.counter b { color: white; font-weight: 500 }
+.caption { width: fit-content; text-align: left; line-height: 1.4; text-shadow: 0 1px 8px #000 }
 .caption strong { font-size: 16px; font-weight: 550; letter-spacing: -.018em; gap: 7px }
 .caption svg { width: 15px; height: 15px; color: var(--dim) }
 .caption:hover svg { color: white }
@@ -121,15 +135,21 @@ footer a:hover { color: white }
   .brand img { width: 42px; height: 42px }
   nav { font-size: 13px; gap: 17px }
   nav a:first-child, .secondary { display: none }
-  .hero-inner { grid-template-rows: auto auto minmax(335px, 1fr) auto; min-height: max(780px, 100svh) }
+  .hero-inner { grid-template-rows: auto auto minmax(245px, 1fr) auto; min-height: max(780px, 100svh) }
   .hero .sky { opacity: .12 }
   .intro { padding: 38px 0 0; text-align: center; width: 100% }
   h1 { font-size: clamp(63px, 13.4vw, 87px); line-height: .96 }
   .intro p { margin: 19px auto 23px; font-size: 17px; max-width: 20em; text-wrap: balance }
-  .cta { margin: auto; padding: 13px 24px; font-size: 16px }
+  .actions { justify-content: center; gap: 10px }
+  .cta { padding: 13px 24px; font-size: 16px }
+  .github { width: 50px; height: 50px }
   .requirements { font-size: 12px; margin-top: 12px }
-  .caption { margin: 0; text-align: center }
-  .caption strong { justify-content: center }
+  .film { position: relative; grid-row: 3; grid-column: 1; width: 100vw; justify-self: center; margin: -30px 0 -35px; mask-image: none }
+  .film video { position: absolute; width: 100%; mask-image: linear-gradient(transparent, black 22%, black 78%, transparent) }
+  .player { grid-template-columns: auto 1fr auto; gap: 0 14px; padding: 0 0 10px }
+  .caption strong { font-size: 15px }
+  .timeline { grid-column: 1/-1; grid-row: 2 }
+  .timeline button { padding-inline: 1.5px }
   h2 { font-size: clamp(45px, 9vw, 60px) }
   .lead { font-size: 18px }
   .switch { margin: 28px auto 22px; gap: 4px }
@@ -150,18 +170,17 @@ footer a:hover { color: white }
 }
 @media(max-width: 350px) {
   h1 { font-size: 17vw }
+  .actions .cta { padding-inline: 15px }
 }
 @media(prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
   *, *::before, *::after { transition: none !important }
 }
-{{hero-style}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
   <symbol id="apple" viewBox="0 0 24 24"><path d="M17.63 0c.12 1.53-.51 3-1.42 4.08-1.01 1.16-2.54 2.03-4.01 1.91-.19-1.45.55-3.01 1.41-3.96C14.58.93 16.29.1 17.63 0ZM21.8 8.25c-.17.1-3 1.77-2.97 5.17.04 4.11 3.59 5.48 3.64 5.49-.03.1-.57 1.95-1.87 3.86-1.15 1.65-2.34 3.3-4.18 3.34-1.83.03-2.42-1.08-4.5-1.08-2.1 0-2.75 1.04-4.47 1.11-1.79.06-3.15-1.8-4.31-3.46C.84 19.3-.93 13.17 1.42 9.07c1.19-2.03 3.3-3.33 5.6-3.36 1.76-.02 3.4 1.19 4.49 1.19 1.06 0 3.04-1.47 5.16-1.25 1.04.04 3.55.41 5.13 2.6Z" transform="translate(1 0) scale(.91)"/></symbol>
-  <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
 <main>
 <section class="hero" id="overview" aria-label="Phaseglass overview">
@@ -175,10 +194,28 @@ footer a:hover { color: white }
     <div class="intro">
       <h1>Physics in<br>motion.</h1>
       <p>A real-time physics lab for Mac. Explore {{total}} experiments, from a single photon to a pair of colliding galaxies.</p>
-      <a class="cta" download href="Phaseglass.zip"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+      <div class="actions flex">
+        <a class="cta" download href="Phaseglass.zip"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+        <a class="github circle" href="https://github.com/jakiestfu/phaseglass" aria-label="View Phaseglass on GitHub" title="View Phaseglass on GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+      </div>
       <div class="requirements">Free &nbsp;·&nbsp; macOS 26 or later &nbsp;·&nbsp; {{architecture}}</div>
     </div>
-{{hero-markup}}
+    <div class="film" aria-hidden="true">
+      <video muted playsinline loop preload="auto" poster="{{poster}}"></video>
+    </div>
+    <div class="player" role="group" aria-label="Experiment reel">
+      <button class="circle" id="play" aria-label="Play reel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 3l14 9-14 9z"/></svg>
+      </button>
+      <button class="caption" aria-haspopup="dialog">
+        <strong class="flex"><span id="scene-name"></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></svg></strong>
+        <small id="scene-group"></small>
+      </button>
+      <div class="timeline flex" role="group" aria-label="Pause on an experiment"></div>
+      <span class="counter"><b></b> / <span></span></span>
+    </div>
   </div>
 </section>
 
@@ -386,7 +423,91 @@ render();
 </script>
 <script>
 'use strict';
-{{hero-script}}
+{
+  const video = $('.film video');
+  // Keep the large payload after the poster, download links and searchable catalog.
+  const movie = '{{movie}}';
+  video.src = Uint8Array.fromBase64
+    ? URL.createObjectURL(new Blob([Uint8Array.fromBase64(movie)], {type: 'video/mp4'}))
+    : 'data:video/mp4;base64,' + movie;
+  const experiments = [...data.simulations, ...data.studies];
+  const clips = data.reel.map(key => experiments.find(item => item.key === key));
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const play = $('#play');
+  let playing = !motion.matches;
+  let visible = false;
+  let current = -1;
+  const number = n => String(n).padStart(2, '0');
+  $('.counter span').textContent = number(clips.length);
+  const markers = clips.map((clip, index) => {
+    const button = add($('.timeline'), 'button');
+    button.title = clip.name;
+    button.disabled = true;
+    button.setAttribute('aria-label', 'Pause on ' + clip.name);
+    button.onclick = () => {
+      playing = false;
+      sync();
+      video.currentTime = (index + .5) * video.duration / clips.length;
+      update(index);
+    };
+    return button;
+  });
+
+  // Derive timing from the encoded movie, including any rounding to whole frames.
+  video.onloadedmetadata = () => {
+    for (const marker of markers) marker.disabled = false;
+  };
+  function showTime(seconds) {
+    if (!Number.isFinite(video.duration) || !video.duration) return;
+    update(Math.min(clips.length - 1, Math.floor(seconds * clips.length / video.duration)));
+  }
+  function update(index) {
+    if (index === current) return;
+    markers[current]?.removeAttribute('aria-current');
+    current = index;
+    markers[index].setAttribute('aria-current', 'true');
+    $('.counter b').textContent = number(index + 1);
+    $('#scene-name').textContent = clips[index].name;
+    $('#scene-group').textContent = clips[index].group;
+  }
+  function sync() {
+    if (playing && visible && !document.hidden && !dialog.open) {
+      video.play().catch(error => {
+        if (error.name !== 'AbortError') playing = false;
+      });
+    } else video.pause();
+  }
+  function playback() {
+    play.setAttribute('aria-label', video.paused ? 'Play reel' : 'Pause reel');
+    $('#play path').setAttribute('d', video.paused ? 'M6 3l14 9-14 9z' : 'M5 4h5v16H5zM14 4h5v16h-5z');
+  }
+  function frame(_, {mediaTime}) {
+    showTime(mediaTime);
+    video.requestVideoFrameCallback(frame);
+  }
+  update(0);
+  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(frame);
+  else video.ontimeupdate = () => showTime(video.currentTime);
+  video.onplay = video.onpause = playback;
+  play.onclick = () => {
+    playing = video.paused;
+    sync();
+  };
+  $('.caption').onclick = () => {
+    showItem(clips[current]);
+    sync();
+  };
+  dialog.addEventListener('close', sync);
+  document.addEventListener('visibilitychange', sync);
+  motion.onchange = () => {
+    playing = !motion.matches;
+    sync();
+  };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe($('.hero'));
+}
 </script>
 </body>
 </html>

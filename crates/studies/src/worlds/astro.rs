@@ -1,6 +1,4 @@
 use super::*;
-#[cfg(any(target_arch = "wasm32", test))]
-mod hero;
 #[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Body {
     x: P,

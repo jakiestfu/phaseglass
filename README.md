@@ -37,16 +37,18 @@ The audit exits with an error if a sample averages below **60 FPS**, its 95th-pe
 
 ## Build and test
 
+The [download page and video](docs/site.md) also require Python 3 and FFmpeg with libx264 and ffprobe on a Mac with Metal.
+
 | Task | Command |
 | --- | --- |
 | Run the workspace tests | `cargo test --workspace --locked` |
 | Test the portable app | `cargo test --locked --features portable` |
 | Check formatting and lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | Replay a parameter scan | `cargo run --release --locked -- --replay experiments/compression.json > scan.csv` |
-| Package the Mac app and [download page](docs/site.md) | Run `rustup target add wasm32-unknown-unknown` once, then run `scripts/package-mac.sh` |
+| Package the Mac app and [download page](docs/site.md) | `scripts/package-mac.sh` |
 | Launch the packaged app | `open target/release/Phaseglass.app` |
 | Rebuild the download page only | `cargo run --release --locked --example homepage` |
-| Render the [video preview](docs/site.md#video-hero-preview) | `scripts/render-hero.py` |
+| Render the [homepage video](docs/site.md#homepage-video) and rebuild the page | `scripts/render-hero.py` |
 | Refresh the [app icons](assets/ICON.md) | `mkdir -p target/Phaseglass.iconset && xcrun swift scripts/icon.swift target/Phaseglass.iconset --refresh` |
 
 <details>
@@ -71,3 +73,7 @@ Run `cargo run --locked -- --previews` with one of these options on Mac. Set `PH
 Run `cargo run --release --locked -- --benchmark-drag` for prism timings or `cargo run --release --locked -- --benchmark-accelerator` for RF sweeps. Append `--dense` to the prism command for extra rays and reflections.
 
 </details>
+
+## License
+
+[MIT](LICENSE) © 2026 Jacob Kelley
