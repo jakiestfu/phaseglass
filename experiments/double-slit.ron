@@ -1,0 +1,5 @@
+(elements: [
+    (at: (-0.2, 0), angle: 0, size: 0.05, part: Source((spectrum: Line(532e-9), drive: Continuous(0.001), diameter: 0.001, half_angle: 0, samples: 1))),
+    (at: (0, 0), angle: 0, size: 0.05, part: DoubleSlit((width: 16e-6, spacing: 100e-6, open: Both, distinguishability: 0))),
+    (at: (1, 0), angle: 0, size: 0.08, part: Detector),
+])

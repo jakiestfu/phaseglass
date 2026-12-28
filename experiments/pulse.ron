@@ -1,0 +1,5 @@
+(elements: [
+    (at: (-0.37, 0), angle: 0, size: 0.05, part: Source((spectrum: Line(532e-9), drive: Pulse(energy: 0.001, duration: 1e-8, rate: 1000.0), diameter: 0.018, half_angle: 0.0, samples: 11))),
+    (at: (0, 0), angle: 0, size: 0.16, part: Aperture(opening: 0.035)),
+    (at: (0.36, 0), angle: 0, size: 0.18, part: Detector),
+])

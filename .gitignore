@@ -1,0 +1,12 @@
+/target/
+
+/site/Phaseglass.zip
+/site/index.html
+
+/site/hero.mp4
+/site/video.html
+
+.DS_Store
+__pycache__/
+.env
+.env.local

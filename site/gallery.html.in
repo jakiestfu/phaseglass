@@ -1,0 +1,33 @@
+    <div class="tidal" role="group" aria-label="Live Tidal bridges simulation">
+      <div class="field">
+        <canvas tabindex="0" aria-label="Tidal bridges. Drag or use the arrow keys to orbit. In Launch mode, drag to throw a star or press Enter to launch one."></canvas>
+        <svg class="aim" aria-hidden="true"><path/><circle r="4" visibility="hidden"/></svg>
+        <div class="hint" aria-live="polite">Drag to orbit</div>
+        <div class="stats"></div>
+      </div>
+      <div class="transport flex">
+        <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path fill="currentColor"/></svg></button>
+        <button id="restart" aria-label="Reset simulation" title="Reset simulation"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 .9 7"/></svg></button>
+        <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="5" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="2"/></svg>Orbit</button>
+        <button id="launch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m4 20 15-15M7 5h12v12"/></svg>Launch</button>
+        <label class="flex">Gravity<input id="gravity" type="range" aria-label="Gravity multiplier"><output for="gravity"></output></label>
+      </div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <img class="wide active" data-key="astro-merger" alt="" fetchpriority="high" src="{{image docs/tidal-bridges.png}}">
+      <img data-key="gr-kerr" alt="" src="{{image docs/photon-rings.png}}">
+      <img class="wide" data-key="studio" alt="" src="{{image site/art/studio.webp}}">
+      <img class="detail" data-key="wave-pair" alt="" src="{{image site/art/wave-pair.webp}}">
+      <img class="wide" data-key="gr-rays" alt="" src="{{image site/art/gr-rays.webp}}">
+    </div>
+    <div class="gallery flex between" role="group" aria-label="Featured simulations">
+      <div class="pager flex">
+        <button class="circle" aria-label="Previous simulation" id="prev"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#chevron"/></svg></button>
+        <button class="circle" aria-label="Next simulation" id="next"><svg aria-hidden="true"><use href="#chevron"/></svg></button>
+        <button class="caption" aria-haspopup="dialog" aria-live="polite">
+          <strong class="flex"><span id="scene-name"></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></svg></strong>
+          <small id="scene-group"></small>
+        </button>
+      </div>
+      <div class="thumbs flex"></div>
+    </div>

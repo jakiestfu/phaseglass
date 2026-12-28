@@ -1,0 +1,5 @@
+(elements: [
+    (at: (-0.323, -0.01382), angle: 0.5410520681182421, size: 0.05, part: Source((spectrum: Line(532e-9), drive: Continuous(1.0), diameter: 0.003, half_angle: 0.0, samples: 3))),
+    (at: (0, 0), angle: 0, size: 0.6, part: Guide(material: Glass("Fused silica"), thickness: 0.063)),
+    (at: (0.4, 0.032), angle: 0, size: 0.19, part: Detector),
+])

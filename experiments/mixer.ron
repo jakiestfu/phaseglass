@@ -1,0 +1,10 @@
+(elements: [
+    (at: (-0.43, 0), angle: 0, size: 0.05, part: Source((spectrum: Line(650e-9), drive: Continuous(1.0), diameter: 0.009, half_angle: 0.0, samples: 9))),
+    (at: (-0.155, 0.236), angle: -1.5707963267948966, size: 0.05, part: Source((spectrum: Line(529e-9), drive: Continuous(1.0), diameter: 0.009, half_angle: 0.0, samples: 9))),
+    (at: (0.155, -0.236), angle: 1.5707963267948966, size: 0.05, part: Source((spectrum: Line(451e-9), drive: Continuous(1.0), diameter: 0.009, half_angle: 0.0, samples: 9))),
+    (at: (-0.155, 0), angle: 0.7853981633974483, size: 0.14, part: Splitter(reflectance: 0.5)),
+    (at: (0.155, 0), angle: -0.7853981633974483, size: 0.14, part: Splitter(reflectance: 0.5)),
+    (at: (0.435, 0), angle: 0, size: 0.18, part: Detector),
+    (at: (-0.155, -0.236), angle: -1.5707963267948966, size: 0.12, part: Detector),
+    (at: (0.155, 0.236), angle: 1.5707963267948966, size: 0.12, part: Detector),
+])

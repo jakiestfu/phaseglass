@@ -1,0 +1,14 @@
+    <div class="film" aria-hidden="true">
+      <video muted playsinline loop preload="auto" poster="{{poster}}"></video>
+    </div>
+    <div class="player" role="group" aria-label="Experiment reel">
+      <button class="circle" id="play" aria-label="Play reel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M6 3l14 9-14 9z"/></svg>
+      </button>
+      <button class="caption" aria-haspopup="dialog">
+        <strong class="flex"><span id="scene-name"></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></svg></strong>
+        <small id="scene-group"></small>
+      </button>
+      <div class="timeline flex" role="group" aria-label="Pause on an experiment"></div>
+      <span class="counter"><b></b> / <span></span></span>
+    </div>

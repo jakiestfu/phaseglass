@@ -1,0 +1,6 @@
+(elements: [
+    (at: (-0.428, 0), angle: 0, size: 0.05, part: Source((spectrum: Line(484e-9), drive: Continuous(1.0), diameter: 0.075, half_angle: 0.0, samples: 31))),
+    (at: (-0.16, 0), angle: 0, size: 0.144, part: Lens(focal: 0.12)),
+    (at: (0.2, 0), angle: 0, size: 0.224, part: Lens(focal: 0.24)),
+    (at: (0.435, 0), angle: 0, size: 0.21, part: Detector),
+])

@@ -1,0 +1,6 @@
+(elements: [
+    (at: (-0.42, -0.03), angle: 0.8726646259971648, size: 0.05, part: Source((spectrum: Line(593e-9), drive: Continuous(1.0), diameter: 0.005, half_angle: 0.0, samples: 5))),
+    (at: (0, 0.08), angle: 1.5707963267948966, size: 0.778, part: Mirror),
+    (at: (0, -0.08), angle: 1.5707963267948966, size: 0.778, part: Mirror),
+    (at: (0.428, 0.028), angle: 0.8726646259971648, size: 0.09, part: Detector),
+])

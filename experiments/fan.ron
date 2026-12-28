@@ -1,0 +1,6 @@
+(elements: [
+    (at: (-0.41, 0.05865), angle: -0.40142572795869574, size: 0.05, part: Source((spectrum: White, drive: Continuous(1.0), diameter: 0.002, half_angle: 0.0, samples: 3))),
+    (at: (-0.11, -0.03), angle: -0.3839724354387525, size: 0.24, part: Prism(Glass("N-BK7"))),
+    (at: (0.0966, 0.0056), angle: 0.47123889803846897, size: 0.1, part: Lens(focal: -0.062)),
+    (at: (0.43, 0.177), angle: 0.47123889803846897, size: 0.218, part: Detector),
+])
