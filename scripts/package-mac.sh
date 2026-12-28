@@ -8,8 +8,12 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # Replace the executable atomically so an older running instance keeps its image.
 cp "$out/phaseglass" "$app/Contents/MacOS/Phaseglass.new"
 mv -f "$app/Contents/MacOS/Phaseglass.new" "$app/Contents/MacOS/Phaseglass"
-package=$(cargo pkgid --locked -p phaseglass)
-version=${package##*@}
+# Cargo's display ID depends on the checkout directory name.
+version=$(cargo metadata --locked --no-deps --format-version 1 | python3 -c '
+import json, sys
+packages = json.load(sys.stdin)["packages"]
+print(next(p["version"] for p in packages if p["name"] == "phaseglass"))
+')
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
