@@ -30,3 +30,7 @@ To ship a new app version, bump the root package version in `Cargo.toml`, update
 Pages serves `target/pages/index.html` and a separate MP4. All download buttons use [the latest release asset](https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip). To preview this build, run `cargo run --release --locked --example homepage -- --pages`.
 
 To update the reel, edit `site/hero.json` and run `scripts/render-hero.py --publish` on a Mac with Metal. Commit the configuration and `site/media/` together. The workflow checks their hashes and reuses those frames without requiring a GPU on the build runner. The offline page still embeds the movie and looks for a local ZIP.
+
+## Social previews
+
+Run `xcrun swift scripts/social.swift` after changing the icon or Photon rings artwork. Commit the three JPEGs in `site/social/` with the change. The Pages build publishes the 1200 × 630 Open Graph card, a square alternative and the 1280 × 640 large card for X. GitHub's repository social preview can use [the same 2:1 card](../site/social/social.jpg).

@@ -190,8 +190,14 @@ fn main() {
         "x86_64" => "Intel",
         _ => panic!("Unsupported Mac architecture"),
     };
+    let description = format!(
+        "Explore {count} physics experiments on your Mac, from a double slit to the photon rings of a spinning black hole. Download Phaseglass for free."
+    );
     let mut page = fs::read_to_string("site/page.html.in")
         .unwrap()
+        .replace("{{base}}", "https://jakiestfu.github.io/phaseglass/")
+        .replace("{{title}}", "Phaseglass — A real-time physics lab for Mac")
+        .replace("{{description}}", &description)
         .replace("{{architecture}}", architecture)
         .replace("{{version}}", env!("CARGO_PKG_VERSION"))
         .replace("{{total}}", &count.to_string());
@@ -205,6 +211,14 @@ fn main() {
     let output = if pages {
         fs::create_dir_all("target/pages").unwrap();
         fs::copy("site/media/hero.mp4", "target/pages/hero.mp4").unwrap();
+        // Crawlers fetch share cards independently of the page's inline artwork.
+        for file in ["og.jpg", "og-square.jpg", "social.jpg"] {
+            fs::copy(
+                Path::new("site/social").join(file),
+                Path::new("target/pages").join(file),
+            )
+            .unwrap();
+        }
         page = page
             .replace(
                 "{{download}}",

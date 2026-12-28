@@ -4,8 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Phaseglass — A real-time physics lab for Mac</title>
-<meta name="description" content="Explore {{total}} physics experiments on your Mac, from a double slit to the photon rings of a spinning black hole. Download Phaseglass for free.">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{base}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Phaseglass">
+<meta property="og:url" content="{{base}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="{{base}}og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Phaseglass, a real-time physics lab for Mac, beside a glowing disk of light around a black hole.">
+<meta property="og:image" content="{{base}}og-square.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
+<meta property="og:image:alt" content="Phaseglass above the simulated photon rings of a spinning black hole.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:description" content="{{description}}">
+<meta name="twitter:image" content="{{base}}social.jpg">
+<meta name="twitter:image:alt" content="Phaseglass, a real-time physics lab for Mac, beside a glowing disk of light around a black hole.">
 <link rel="icon" href="{{image assets/AppIcon.png}}">
 <style>
 * { box-sizing: border-box }
