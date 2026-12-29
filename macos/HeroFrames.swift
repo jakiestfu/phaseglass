@@ -1,5 +1,5 @@
 #if DEBUG
-  import Foundation
+  import AppKit
 
   // Headless input for scripts/render-hero.py.
   // Use the app's normal Rust session and Metal export, without window chrome.
@@ -8,13 +8,15 @@
     let shots: [Shot]
 
     struct Shot: Decodable {
-      enum Kind: String, Decodable { case simulation, study }
+      enum Kind: String, Decodable { case simulation, study, bench, stage }
       let kind: Kind?
       let key: String
       let mode: String?
       let controls: [String: [Double]]?
       let camera: [[Double]]?
       let warmup, steps: Int?
+      let objects: [WorldObject]?
+      let station: Double?
       let exposure: Double?
 
       func render(_ frame: Int, _ frameCount: Int, _ lab: WorldLab?, _ study: Study?) async throws
@@ -46,6 +48,7 @@
         if let lab {
           var config = lab.preset
           config.mode = modeIndex
+          if let objects { config.objects = objects }
           config.values = values
           if let camera {
             guard camera.count == 2, camera[0].count == camera[1].count,
@@ -77,9 +80,49 @@
     }
   }
 
+  @MainActor private func benchFrame(_ name: String, width: Int, gpu: StudyGPU) throws -> CGImage {
+    let studio = Studio()
+    guard let index = studio.catalog.experiments.firstIndex(where: { $0.name == name })
+    else { throw Problem(error: "Unknown bench: \(name)") }
+    studio.load(index)
+    guard studio.document.lab == index, studio.report.issue == nil else {
+      throw Problem(error: "Unable to trace \(name)")
+    }
+    if let wave = studio.wave {
+      let frame = phaseglass_wave_frame(wave.handle, 0, 0, false)
+      guard let picture = SlitFrame.make(frame, time: 0, photons: false,
+        nm: studio.document.items[0].wavelength * 1e9),
+        let field = picture.texture(width: width), let image = gpu.snapshot(field, width: width)
+      else { throw Problem(error: "No slit image") }
+      return image
+    }
+    // Compose the flipped AppKit instruments below the Metal light layer at 2x.
+    let view = BenchView(frame: CGRect(x: 0, y: 0, width: width / 2, height: width / 4))
+    view.studio = studio
+    view.dark = true
+    view.fit(padding: CGSize(width: 128, height: 56))
+    guard let ctx = CGContext(data: nil, width: width, height: width / 2, bitsPerComponent: 8,
+      bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+      bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue)
+    else { throw Problem(error: "No bench context") }
+    ctx.scaleBy(x: 2, y: 2)
+    ctx.setFillColor(red: 0.025, green: 0.031, blue: 0.046, alpha: 1)
+    ctx.fill(view.bounds)
+    ctx.saveGState()
+    ctx.translateBy(x: 0, y: view.bounds.height)
+    ctx.scaleBy(x: 1, y: -1)
+    for (i, item) in studio.document.items.enumerated() { view.drawPart(ctx, item, i, false) }
+    ctx.restoreGState()
+    guard let light = view.renderer.snapshot(ctx, view: view, width: width)
+    else { throw Problem(error: "No light layer for \(name)") }
+    ctx.draw(light, in: view.bounds)
+    guard let image = ctx.makeImage() else { throw Problem(error: "No bench image") }
+    return image
+  }
+
   func renderHeroFrames() async throws {
-    let worlds: [WorldLab] = try Engine.call("worlds")
-    let catalog: Catalog = try Engine.call("catalog")
+    let worlds = LabCatalog.simulations
+    let catalog = LabCatalog.studies
     let input = try FileHandle.standardInput.readToEnd() ?? Data()
     let reel = try JSONDecoder().decode(Reel.self, from: input)
     guard (960...3840).contains(reel.width), reel.width.isMultiple(of: 4),
@@ -91,8 +134,26 @@
       let study = shot.kind == .simulation ? nil : catalog.studies.first { $0.key == shot.key }
       let grade = Grade(ev: shot.exposure ?? 0)
       FileHandle.standardError.write(Data("Rendering \(shot.key)\n".utf8))
+      if shot.kind == .bench {
+        guard reel.framesPerShot == 1,
+          let bytes = try await benchFrame(shot.key, width: reel.width, gpu: gpu).dataProvider?.data
+        else { throw Problem(error: "Bench previews require one frame") }
+        try FileHandle.standardOutput.write(contentsOf: bytes as Data)
+        continue
+      }
       for i in 0..<reel.framesPerShot {
-        let picture = try await shot.render(i, reel.framesPerShot, world, study)
+        let picture: StudyPicture
+        if shot.kind == .stage {
+          guard let stage = catalog.stages.firstIndex(where: { $0.name == shot.key }) else {
+            throw Problem(error: "Unknown accelerator stage: \(shot.key)")
+          }
+          var setup = catalog.accelerator
+          setup.line?.stage = stage
+          setup.follow = [shot.station ?? 0.5, 315]
+          picture = try await StudyWorker.shared.render(setup).1
+        } else {
+          picture = try await shot.render(i, reel.framesPerShot, world, study)
+        }
         try autoreleasepool {
           guard let texture = picture.texture(width: reel.width),
             let frame = gpu.snapshot(texture, width: reel.width, style: grade),

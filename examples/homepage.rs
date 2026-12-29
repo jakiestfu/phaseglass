@@ -52,11 +52,85 @@ fn catalog(keys_only: bool) -> serde_json::Value {
         .collect();
     let beam = studies::line::workspace().frame().expect("accelerator");
     let measurements: Vec<_> = beam.outputs.iter().map(|(name, _)| *name).collect();
-    json!({
+    let mut data = json!({
         "simulations": simulations, "studies": guided, "benches": benches,
         "stages": studies::line::STAGES, "linked": linked, "measurements": measurements,
         "materials": optics::GLASSES.iter().map(|g| &g.name).collect::<Vec<_>>()
-    })
+    });
+    let mut names = std::collections::HashSet::new();
+    for (group, kind) in PREVIEWS {
+        for item in data[group].as_array_mut().unwrap() {
+            let key = item["key"]
+                .as_str()
+                .unwrap_or_else(|| item["name"].as_str().unwrap());
+            let slug = key
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|word| !word.is_empty())
+                .collect::<Vec<_>>()
+                .join("-")
+                .to_ascii_lowercase();
+            let filename = format!("{kind}-{slug}.webp");
+            assert!(
+                !slug.is_empty() && names.insert(filename.clone()),
+                "Ambiguous preview for {key}"
+            );
+            item["preview"] = json!(filename);
+        }
+    }
+    data
+}
+
+// Shared IDs for the native exporter and the website, including the two
+// different experiments named "nebula". Benches and stages have names only.
+const PREVIEWS: [(&str, &str); 4] = [
+    ("simulations", "simulation"),
+    ("studies", "study"),
+    ("benches", "bench"),
+    ("stages", "stage"),
+];
+
+fn attach_previews(data: &mut serde_json::Value, pages: bool) {
+    let source = Path::new("site/media/previews");
+    let destination = Path::new("target/pages/previews");
+    if pages {
+        fs::create_dir_all(destination).unwrap();
+    } else if PREVIEWS.iter().any(|&(group, _)| {
+        data[group]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| !source.join(item["preview"].as_str().unwrap()).is_file())
+    }) {
+        assert!(
+            Command::new("scripts/render-hero.py")
+                .arg("--previews-only")
+                .status()
+                .unwrap()
+                .success(),
+            "Preview generation failed"
+        );
+    }
+    for (group, _) in PREVIEWS {
+        for item in data[group].as_array_mut().unwrap() {
+            let filename = item["preview"].as_str().unwrap();
+            let file = source.join(filename);
+            let bytes = fs::read(&file).unwrap_or_default();
+            assert!(
+                bytes.len() >= 30
+                    && bytes.starts_with(b"RIFF")
+                    && &bytes[8..12] == b"WEBP"
+                    && u32::from_le_bytes(bytes[4..8].try_into().unwrap()) as usize
+                        == bytes.len() - 8,
+                "Missing or invalid {filename}. Run scripts/render-hero.py --previews-only and commit site/media/previews"
+            );
+            item["preview"] = if pages {
+                fs::write(destination.join(filename), bytes).unwrap();
+                json!(format!("previews/{filename}"))
+            } else {
+                json!(image(&file))
+            };
+        }
+    }
 }
 
 fn encode_file(path: &Path) -> String {
@@ -254,6 +328,7 @@ fn main() {
         assert!(status.success(), "Could not render the homepage movie");
     }
 
+    attach_previews(&mut data, pages);
     let count: usize = ["simulations", "studies", "benches"]
         .iter()
         .map(|k| data[k].as_array().unwrap().len())

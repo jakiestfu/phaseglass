@@ -1,0 +1,25 @@
+{
+  "simulation-astro-merger": {"warmup": 77, "camera": [[0.45,0.87,0.85],[0.45,0.87,0.85]]},
+  "simulation-astro-roche": {"warmup": 178, "camera": [[0.38,1.0,2.75,-0.24,-0.03],[0.38,1.0,2.75,-0.24,-0.03]], "exposure": 0.65},
+  "simulation-astro-chaos": {"warmup": 240},
+  "simulation-astro-flyby": {"warmup": 110},
+  "simulation-gas-ink": {"warmup": 104},
+  "simulation-gas-rt": {"warmup": 135},
+  "simulation-gas-turbulence": {"warmup": 74},
+  "simulation-gas-stellar": {"warmup": 97},
+  "simulation-gas-jets": {"warmup": 75, "exposure": -0.8},
+  "simulation-gas-blank": {"warmup": 80, "objects": [
+    {"kind":"Jet","pos":[-1.2,0.22,0],"yaw":-0.35,"pitch":0,"radius":0.15,"power":1.6},
+    {"kind":"Jet","pos":[1.2,-0.22,0],"yaw":2.8,"pitch":0,"radius":0.15,"power":1.6}
+  ]},
+  "simulation-gr-kerr": {"camera":[[0,0.19,0.85],[0,0.19,0.85]]},
+  "simulation-gr-lens": {"exposure": 0.5},
+  "study-dendrite": {"controls":{"Steps":[320,320]},"exposure":0.6},
+  "study-aurora": {"exposure":0.4},
+  "stage-gun": {"station": 0.08},
+  "stage-rf-linac": {"station": 0.25},
+  "stage-compressor": {"station": 0.39},
+  "stage-focusing": {"station": 0.55},
+  "stage-transport": {"station": 0.79},
+  "stage-undulator": {"station": 0.95}
+}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Render catalog shots through Phaseglass and encode a silent web loop."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import shutil
@@ -13,7 +14,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def render(config, output, sheet):
+def render(config, output, sheet, previews=False):
     width, fps = config["width"], config["fps"]
     seconds = config.get("secondsPerShot", 1)
     if not isinstance(fps, int) or not 1 <= fps <= 60:
@@ -27,7 +28,9 @@ def render(config, output, sheet):
     count = len(config["shots"])
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                "-f", "rawvideo", "-pix_fmt", "bgra", "-s", size, "-r", str(fps), "-i", "pipe:0"]
-    if sheet:
+    if previews:
+        command += ["-frames:v", str(count), "-pix_fmt", "rgb24", "-compression_level", "1"]
+    elif sheet:
         columns = min(count, 4)
         rows = math.ceil(count / columns)
         command += ["-vf", f"scale=400:200,tile={columns}x{rows}:padding=3", "-frames:v", "1", "-q:v", "2"]
@@ -49,11 +52,51 @@ def render(config, output, sheet):
             process.stdout.close()
         if process.wait():
             raise SystemExit("Phaseglass frame export failed.")
-    if not sheet:
+    if not sheet and not previews:
         frames = sp.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0",
                                   "-show_entries", "stream=nb_frames", "-of", "csv=p=0", output])
         if int(frames) != count * frames_per_shot:
             raise SystemExit("Incomplete hero reel.")
+
+
+def render_previews():
+    """Every catalog entry gets a native frame, independent of the reel selection."""
+    if not shutil.which("cwebp"):
+        raise SystemExit("Install cwebp (brew install webp) to build catalog previews.")
+    catalog = json.loads(sp.check_output([
+        "cargo", "run", "--release", "--locked", "--quiet", "--example", "homepage", "--", "--catalog"
+    ]))
+    overrides = json.loads(Path("site/previews.json").read_text())
+    shots = {}
+    for group in ("simulations", "studies", "benches", "stages"):
+        for item in catalog[group]:
+            name = item["preview"]
+            kind = name.split("-", 1)[0]
+            key = item.get("key", item["name"])
+            shot = overrides.pop(Path(name).stem, {})
+            if kind == "simulation":
+                shot.setdefault("warmup", 24)
+            shots[name] = dict(shot, kind=kind, key=key)
+    if overrides:
+        raise SystemExit(f"Unknown previews in site/previews.json: {list(overrides)}")
+
+    # Render into scratch space first so an interrupted export keeps the last good set.
+    destination = Path("site/media/previews")
+    destination.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir="target") as temp:
+        scratch = Path(temp)
+        config = dict(width=960, fps=1, shots=list(shots.values()))
+        render(config, scratch / "%04d.png", False, previews=True)
+        def encode(pair):
+            i, name = pair
+            sp.run(["cwebp", "-quiet", "-sharp_yuv", "-q", "86", scratch / f"{i:04d}.png",
+                    "-o", scratch / name], check=True)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(encode, enumerate(shots, 1)))
+        for name in shots:
+            (scratch / name).replace(destination / name)
+    print(f"Built {len(shots)} catalog previews in {destination}", flush=True)
 
 
 def publish_media(movie):
@@ -76,7 +119,10 @@ def main():
     parser.add_argument("--sheet", action="store_true", help="Preview one still per shot")
     parser.add_argument("--movie-only", action="store_true", help="Skip the HTML build")
     parser.add_argument("--publish", action="store_true", help="Refresh the checked-in Pages media")
+    parser.add_argument("--previews-only", action="store_true", help="Refresh just the catalog WebPs")
     args = parser.parse_args()
+    if args.previews_only and (args.sheet or args.movie_only or args.publish or args.config != ROOT / "site/hero.json"):
+        parser.error("--previews-only runs independently of reel options")
     if args.publish and (args.sheet or args.config.resolve() != ROOT / "site/hero.json"):
         parser.error("--publish requires the default reel and cannot be used with --sheet")
     source = args.config.resolve()
@@ -87,6 +133,12 @@ def main():
         parser.error("Choose at least one shot")
     sp.run(["cargo", "build", "--locked"], check=True)
     Path("target").mkdir(exist_ok=True)
+    # An offline rebuild may only need a local copy of the movie. The site
+    # generator checks for missing catalog previews separately on that path.
+    if not args.sheet and (args.publish or not args.movie_only):
+        render_previews()
+    if args.previews_only:
+        return
     destination = Path("site/hero.mp4")
     if args.sheet:
         config.update(width=960)

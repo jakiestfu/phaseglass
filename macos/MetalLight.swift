@@ -77,6 +77,9 @@ import Metal
   private let drawables = DrawableQueue()
   private lazy var benchmark = BenchmarkSurface()
   private var levels: [MTLTexture] = []
+  #if DEBUG
+    var exportTarget: MTLTexture?
+  #endif
 
   init?() {
     guard let cached = Pipelines.shared, let commands = cached.device.makeCommandQueue() else {
@@ -215,6 +218,11 @@ import Metal
       }
     }
     // Acquire a drawable only for the final resolve, after encoding the HDR passes.
+    #if DEBUG
+      if let exportTarget {
+        return resolve(command, destination: exportTarget, drawable: nil, params: params, technical: technical)
+      }
+    #endif
     if FrameBenchmark.shared.renderOnly {
       guard let destination = benchmark.target(
         device, size: layer.drawableSize, format: layer.pixelFormat)
@@ -244,6 +252,13 @@ import Metal
     output.setFragmentBytes(&params, length: MemoryLayout.size(ofValue: params), index: 0)
     output.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
     output.endEncoding()
+    #if DEBUG
+      if exportTarget != nil {
+        command.commit()
+        command.waitUntilCompleted()
+        return command.status == .completed
+      }
+    #endif
     guard let drawable else {
       return benchmark.submit { completion in
         command.addCompletedHandler(completion)

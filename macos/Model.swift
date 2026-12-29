@@ -136,6 +136,7 @@ struct Document {
   let library =
     CommandLine.arguments.contains("--previews")
       || CommandLine.arguments.contains("--benchmark-fps")
+      || CommandLine.arguments.contains("--hero-frames")
     ? ProjectLibrary(file: nil) : ProjectLibrary()
   let catalog: Catalog
   var experimentIndex: ExperimentIndex { LabCatalog.index }

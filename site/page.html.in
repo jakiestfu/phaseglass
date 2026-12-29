@@ -114,21 +114,87 @@ summary::after { content: "+"; font-size: 26px; font-weight: 300; color: var(--d
 details[open] summary::after { content: "−" }
 .groups { columns: 3; column-gap: 5%; padding: 4px 0 22px }
 .family { break-inside: avoid; padding-bottom: 28px }
-.family h3, .kicker, dt { font-size: 12px; line-height: 1.5; text-transform: uppercase; font-weight: 500; letter-spacing: .105em; color: #a0a0ab; margin: 0 0 8px }
-.entry { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; width: 100%; padding: 8px 0; border-bottom: 1px solid #ffffff13; color: #e3e3e8; letter-spacing: -.015em }
-.entry::after { content: '↗'; color: #7f7f87; font-size: 15px }
-.entry:hover, .entry:hover::after { color: white }
-.entry:hover { background: #ffffff09 }
-dialog { width: min(580px, 92%); max-height: 85svh; background: #17171b; padding: clamp(24px, 4vw, 44px); color: white; border: 1px solid var(--line); border-radius: 24px; overscroll-behavior: contain }
+.family h3, .kicker { font-size: 12px; line-height: 1.5; text-transform: uppercase; font-weight: 500; letter-spacing: .105em; color: #a0a0ab; margin: 0 0 8px }
+.entry { display: block; text-align: left; width: 100%; padding: 9px 0; border-bottom: 1px solid #ffffff13; color: #dedee5; letter-spacing: -.015em; transition: color .16s }
+.entry:hover, .entry:focus-visible { color: white; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #ffffff70 }
+dialog {
+  --inset: clamp(20px, 6vw, 36px);
+  width: min(640px, 94vw); height: min(92vh, 960px); height: min(92dvh, 960px);
+  max-width: none; max-height: none; margin: auto; padding: 0;
+  overflow: hidden; color: white; background: #141417; border: 0; border-radius: 26px;
+  box-shadow: 0 28px 100px #0009, 0 0 0 1px #ffffff29;
+}
+dialog[open] { display: flex; flex-direction: column }
 html:has(dialog[open]) { overflow: hidden }
-dialog::backdrop { background: #000a; backdrop-filter: blur(8px) }
-dialog .circle { float: right; width: 34px; height: 34px; margin: -8px -8px 0 8px }
-dialog h3 { font-size: clamp(25px, 6vw, 36px); overflow-wrap: anywhere; letter-spacing: -.024em; line-height: 1.1; margin: 14px 0 }
-dialog p, dd { color: #d2d2da }
-dt { margin-top: 23px; padding-top: 16px; border-top: 1px solid var(--line) }
-dd { font-size: 15px }
-dd.flex { gap: 18px; padding: 3px 0; font-variant-numeric: tabular-nums }
-dd span:last-child { text-align: right }
+dialog::backdrop { background: #030305aa; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
+.detail-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent }
+.detail-scroll:focus-visible { outline-offset: -3px }
+dialog form { position: absolute; z-index: 1; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)) }
+dialog form::before {
+  content: ""; position: absolute; z-index: -1; inset: -80px -14px -80px -80px; pointer-events: none;
+  background: radial-gradient(circle 102px at 102px 50%, #499fff99, #247aff55 37%, #1564ed20 67%, transparent);
+}
+dialog .circle { background: #08163188; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-color: #d4eaff61; box-shadow: inset 0 1px #ffffff1a }
+dialog .circle:hover { background: #244e88cc }
+dialog .circle:focus-visible { outline-offset: 2px }
+.detail-art { background: #07080c; aspect-ratio: 2 }
+.detail-art img { display: block; width: 100%; height: auto }
+.detail-body { padding: 22px var(--inset) var(--inset); overflow-wrap: anywhere }
+.detail-art[hidden] + .detail-body { padding-top: max(44px, env(safe-area-inset-top)) }
+.slide-nav {
+  flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 13px var(--inset) calc(13px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line); background: #19191d;
+}
+.slide-nav button {
+  min-height: 44px; width: min(100%, 106px); border-radius: 24px; font-size: 14px;
+  font-weight: 500; background: #ffffff0c; border: 1px solid #ffffff26; transition: background .16s;
+}
+.slide-nav button:last-child { justify-self: end }
+.slide-nav button:hover { background: #ffffff1e }
+.slide-nav button:active { background: #ffffff32 }
+.slide-position { padding: 0 10px; text-align: center; line-height: 1.25; color: #aaaab6; font-size: 11px }
+.slide-position .counter { display: block; margin-bottom: 3px; color: #aaaab6; font-size: 14px }
+.slide-position b { font-weight: 600 }
+@media (max-width: 680px), (max-height: 540px) {
+  dialog { width: 100%; height: 100vh; height: 100dvh; border-radius: 0 }
+}
+dialog .kicker { font-size: 11px; margin: 0 35px 6px 0; color: #b8b8c1; letter-spacing: .12em; font-weight: 600 }
+dialog h3 { font-size: clamp(26px, 6vw, 34px); font-weight: 600; letter-spacing: -.033em; line-height: 1.1; text-wrap: balance }
+dialog p { margin-top: 11px; font-size: 16px; line-height: 1.45; color: #c9c9d0; letter-spacing: -.01em; text-wrap: pretty }
+dialog table { border-collapse: collapse; width: 100%; margin-top: 24px; table-layout: fixed; text-align: left; font-variant-numeric: tabular-nums; font-size: 14px }
+dialog th, dialog td { padding: 7px 0; line-height: 1.35 }
+dialog thead th { padding: 0 0 10px; font-weight: 500; font-size: 12px; color: #acacb6 }
+dialog tbody th { font-weight: 450; color: #ededf1 }
+dialog th span { color: #aaaab6; font-weight: 400; font-size: .92em }
+dialog tr { border-bottom: 1px solid #ffffff12 }
+dialog thead tr { border-color: var(--line) }
+dialog tr > :nth-child(2) { width: 24%; padding-inline: 6px; text-align: right }
+dialog tr > :last-child { width: 34%; padding-left: 6px; text-align: right }
+dialog td:last-child { color: #bdbdc7 }
+dialog dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 20px }
+dialog dl:not(:empty) { margin-top: 21px }
+dialog dl > div { grid-column: 1/-1 }
+dialog dl .pair { grid-column: auto }
+dialog dt { margin: 0 0 4px; color: #aaaab6; font-size: 12px; font-weight: 500 }
+dialog dd { font-size: 14px; color: #e2e2e8; line-height: 1.48 }
+dialog .model { padding-top: 14px; border-top: 1px solid var(--line) }
+dialog .model dd { color: #bdbdc7; text-wrap: pretty }
+@media (max-width: 440px) {
+  dialog table { font-size: 13px; margin-top: 20px }
+  dialog dl { gap: 14px 12px }
+  dialog dl:not(:empty) { margin-top: 17px }
+  dialog p { font-size: 15px }
+  dialog .model dd { font-size: 13px }
+  dialog tr > :last-child { width: 36% }
+}
+@media (max-width: 440px) and (max-height: 760px) {
+  .detail-body { padding-block: 16px }
+  dialog th, dialog td { padding-block: 5px }
+  dialog table { margin-top: 16px }
+  dialog .model { padding-top: 10px }
+  .slide-nav { padding-block: 10px calc(10px + env(safe-area-inset-bottom)) }
+}
 .end { position: relative; isolation: isolate; text-align: center }
 .end .sky { opacity: .42; mask-image: linear-gradient(transparent, black 45%, transparent) }
 .end .cta { margin: 32px auto 0 }
@@ -212,7 +278,7 @@ footer a:hover { color: white }
     <header>
       <a class="brand" href="#overview"><img class="icon" alt="Phaseglass"></a>
       <nav class="flex" aria-label="Main"><a href="#overview">Overview</a><a href="#lab">Inside the lab</a><a href="#catalog">Experiments</a></nav>
-      <a class="secondary flex" href="{{download}}">Download<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
+      <a class="secondary flex" href="{{download}}">Download</a>
     </header>
     <div class="intro">
       <h1>Phaseglass</h1>
@@ -294,10 +360,30 @@ footer a:hover { color: white }
   <p class="requirements">Ad hoc signed. Apple has not notarized this build, so macOS may block it on first open.</p>
 </section>
 </main>
-<footer class="wrap flex between"><span>Phaseglass</span><a href="#overview">Back to top ↑</a></footer>
-<dialog aria-labelledby="detail-title">
+<footer class="wrap flex between"><span>Phaseglass</span><a href="#overview">Back to top</a></footer>
+<dialog aria-labelledby="detail-title" aria-describedby="detail-hint">
   <form method="dialog"><button class="circle" aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
-  <div class="kicker"></div><h3 id="detail-title"></h3><p></p><dl></dl>
+  <div class="detail-scroll" tabindex="0" role="region" aria-label="Experiment details">
+    <div class="detail-art" hidden></div>
+    <div class="detail-body">
+      <div class="kicker"></div>
+      <h3 id="detail-title" aria-live="polite"></h3>
+      <p id="detail-hint"></p>
+      <table aria-label="Adjustable parameters" hidden>
+        <thead><tr><th scope="col">Parameter</th><th scope="col">Default</th><th scope="col">Range</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <dl></dl>
+    </div>
+  </div>
+  <div class="slide-nav" role="group" aria-label="Slide navigation">
+    <button id="previous-slide" aria-keyshortcuts="ArrowLeft">Previous</button>
+    <div class="slide-position" aria-live="polite" aria-atomic="true">
+      <span class="counter"><b></b> / <span class="slide-total"></span></span>
+      <span class="slide-label"></span>
+    </div>
+    <button id="next-slide" aria-keyshortcuts="ArrowRight">Next</button>
+  </div>
 </dialog>
 <script id="data" type="application/json">{{catalog}}</script>
 <script>
@@ -337,7 +423,7 @@ const tools = [
     {elements: [...new Set(data.benches.flatMap(lab => lab.elements))]}],
   ['Build', 'Optical materials', 'Choose a material or set a constant refractive index.', {materials: data.materials}],
   ['Build', 'Double-slit detector', 'Switch between Waves, Single photons and Which path. Add one hit at a time, change the detection rate, and compare the histogram with the predicted intensity.'],
-  ['Build', 'Systems', 'Wire study outputs to inputs with matching units. Adjust the gain, add a one-step delay for feedback, and merge saved JSON systems. Start with RF → Accelerator or Window → Heating.'],
+  ['Build', 'Systems', 'Wire study outputs to inputs with matching units. Adjust the gain, add a one-step delay for feedback, and merge saved JSON systems. Connect RF to the accelerator or a window to a heating model.'],
   ['Build', 'Scene editor', 'Start from an empty flow scene. Add jets, coils, heaters, walls and lasers, edit material properties and save reusable layouts.'],
   ['Build', 'Field links', 'Connect temperature, density, charge, magnetic fields and light to refractive index, heating, forces or buoyancy across the simulation grid.'],
   ['Measure', 'Parameter maps', 'Scan one or two parameters. Preview a sample, pin it, and apply its settings to the study. Export the grid as CSV or replay the recipe from the command line.'],
@@ -365,29 +451,76 @@ const sections = [
 ];
 const labels = {modes: 'Views', tools: 'Tools', elements: 'Elements', outputs: 'Measurements', linked: 'Linked studies', measurements: 'Beamline with seeded FEL', materials: 'Materials', model: 'Model and limits'};
 const dialog = $('dialog');
-function showItem(item) {
-  $('.kicker').textContent = item.group;
+const number = n => String(n).padStart(2, '0');
+let slides, slideIndex;
+function openSlides(items, index, label) {
+  slides = items;
+  $('.slide-label').textContent = label;
+  showSlide(index);
+  dialog.showModal();
+}
+function showSlide(index) {
+  slideIndex = (index + slides.length) % slides.length;
+  const item = slides[slideIndex];
+  $('.slide-position b').textContent = number(slideIndex + 1);
+  $('.slide-total').textContent = number(slides.length);
+  // Only the selected experiment requests an image. Replacing the element
+  // prevents a late response from crossing into another dialog.
+  const art = $('.detail-art');
+  art.replaceChildren();
+  art.hidden = !item.preview;
+  if (item.preview) {
+    const preview = add(art, 'img');
+    preview.width = 960;
+    preview.height = 480;
+    preview.alt = item.name + (item.key === 'gas-blank' ? ' with two example jets' : ' simulation');
+    preview.onerror = () => { if (preview.isConnected) art.hidden = true; };
+    preview.src = item.preview;
+  }
+  $('dialog .kicker').textContent = item.group;
   $('#detail-title').textContent = item.name;
-  $('dialog p').textContent = item.hint;
+  $('#detail-hint').textContent = item.hint;
+  const table = $('dialog table');
+  table.hidden = !item.controls?.length;
+  const body = table.tBodies[0];
+  body.replaceChildren();
+  for (const control of item.controls || []) {
+    const row = add(body, 'tr');
+    const heading = add(row, 'th', control.name);
+    heading.scope = 'row';
+    if (control.unit) add(heading, 'span', ' (' + control.unit + ')');
+    add(row, 'td', String(control.value));
+    add(row, 'td', control.min + ' to ' + control.max);
+  }
   const list = $('dialog dl');
   list.replaceChildren();
-  if (item.controls?.length) {
-    add(list, 'dt', 'Adjustable parameters');
-    for (const control of item.controls) {
-      const row = add(list, 'dd', '', 'flex between');
-      add(row, 'span', control.name);
-      add(row, 'span', control.min + ' to ' + control.max + ' ' + control.unit);
-    }
-  }
+  const pair = item.modes?.length && item.tools?.length;
   for (const [key, label] of Object.entries(labels)) {
     const values = item[key];
     if (!values?.length) continue;
-    add(list, 'dt', label);
-    add(list, 'dd', Array.isArray(values) ? values.join('  ·  ') : values);
+    const group = add(list, 'div');
+    if (pair && (key === 'modes' || key === 'tools')) group.className = 'pair';
+    if (key === 'model') group.className = 'model';
+    add(group, 'dt', label);
+    if (key === 'outputs' || key === 'measurements') {
+      for (const value of values) add(group, 'dd', value);
+    } else {
+      add(group, 'dd', Array.isArray(values) ? values.join(' · ') : values);
+    }
   }
-  dialog.showModal();
-  dialog.scrollTop = 0;
+  $('.detail-scroll').scrollTop = 0;
 }
+$('#previous-slide').onclick = () => showSlide(slideIndex - 1);
+$('#next-slide').onclick = () => showSlide(slideIndex + 1);
+dialog.onkeydown = event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  showSlide(slideIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+};
+dialog.addEventListener('close', () => {
+  if (!dialog.open) $('.detail-art').replaceChildren();
+});
 dialog.onclick = event => {
   if (event.target !== dialog) return;
   const box = dialog.getBoundingClientRect();
@@ -409,7 +542,7 @@ function render() {
   const term = normalize(query.value.trim());
   const words = term.split(/\s+/);
   filters.forEach((button, i) => button.setAttribute('aria-pressed', filter === i));
-  let count = 0;
+  const matches = [];
   sections.forEach(([title, entries], index) => {
     if (filter && filter !== index + 1) return;
     const groups = new Map();
@@ -426,7 +559,6 @@ function render() {
       hits++;
     }
     if (!hits) return;
-    count += hits;
     const section = add(results, 'details');
     section.open = Boolean(filter || term || index === 0);
     const summary = add(section, 'summary', title);
@@ -438,10 +570,16 @@ function render() {
       for (const item of items) {
         const button = add(family, 'button', item.name, 'entry');
         button.setAttribute('aria-haspopup','dialog');
-        button.onclick = () => showItem(item);
+        const position = matches.push(item) - 1;
+        button.onclick = () => {
+          // An exact lookup still lets the visitor browse the surrounding section.
+          if (term && matches.length > 1) openSlides(matches, position, 'Search results');
+          else openSlides(entries, entries.indexOf(item), title);
+        };
       }
     }
   });
+  const count = matches.length;
   const status = $('.status');
   status.hidden = !term;
   status.textContent = count === 1 ? '1 result' : count + ' results';
@@ -473,8 +611,7 @@ render();
   let playing = !motion.matches;
   let visible = false;
   let current = -1;
-  const number = n => String(n).padStart(2, '0');
-  $('.counter span').textContent = number(clips.length);
+  $('.player .counter span').textContent = number(clips.length);
   const markers = clips.map((clip, index) => {
     const button = add($('.timeline'), 'button');
     button.title = clip.name;
@@ -504,7 +641,7 @@ render();
     markers[current]?.removeAttribute('aria-current');
     current = index;
     markers[index].setAttribute('aria-current', 'true');
-    $('.counter b').textContent = number(index + 1);
+    $('.player .counter b').textContent = number(index + 1);
     $('#scene-name').textContent = clips[index].name;
     $('#scene-group').textContent = clips[index].group;
   }
@@ -532,7 +669,7 @@ render();
     sync();
   };
   $('.caption').onclick = () => {
-    showItem(clips[current]);
+    openSlides(clips, current, 'Featured');
     sync();
   };
   dialog.addEventListener('close', sync);

@@ -64,7 +64,7 @@ The audit exits with an error if a sample averages below **60 FPS**, its 95th-pe
 <details>
 <summary>Build, test and publishing commands</summary>
 
-The [download page and video](docs/site.md) also require Python 3 and FFmpeg with libx264 and ffprobe on a Mac with Metal.
+The [download page and video](docs/site.md) also require Python 3, FFmpeg with libx264 and ffprobe, and `cwebp` (`brew install webp`) on a Mac with Metal.
 
 | Task | Command |
 | --- | --- |
@@ -75,7 +75,8 @@ The [download page and video](docs/site.md) also require Python 3 and FFmpeg wit
 | Package the Mac app and [download page](docs/site.md) | `scripts/package-mac.sh` |
 | Launch the packaged app | `open target/release/Phaseglass.app` |
 | Build the offline download page | `cargo run --release --locked --example homepage` |
-| Render the [homepage video](docs/site.md#homepage-video) and rebuild the page | `scripts/render-hero.py` |
+| Render the [homepage video](docs/site.md#homepage-video), previews and page | `scripts/render-hero.py` |
+| Refresh [catalog previews](docs/site.md#catalog-previews) only | `scripts/render-hero.py --previews-only` |
 | Build [GitHub Pages](docs/site.md#publishing) | `cargo run --release --locked --example homepage -- --pages` |
 | Refresh the [app icons](assets/ICON.md) | `mkdir -p target/Phaseglass.iconset && xcrun swift scripts/icon.swift target/Phaseglass.iconset --refresh` |
 

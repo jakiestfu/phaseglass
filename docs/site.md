@@ -1,6 +1,6 @@
 # Download page
 
-Run these commands from the project root on a Mac with Metal, the app build tools, Python 3 and FFmpeg with libx264 and ffprobe. If available, `cwebp` compresses screenshots during the build.
+Run these commands from the project root on a Mac with Metal, the app build tools, Python 3 and FFmpeg with libx264 and ffprobe. Install `cwebp` with `brew install webp` to render catalog previews and compress screenshots.
 
 Run `scripts/package-mac.sh` to generate `site/index.html` and `site/Phaseglass.zip`. Open the HTML directly to preview it. The page embeds the silent video, its first frame, the artwork, styles, scripts and catalog. Keep the ZIP beside the page for downloads. The local build is ad hoc signed. For public distribution, use a Developer ID signed and notarized archive.
 
@@ -23,6 +23,14 @@ The default [hero.json](../site/hero.json) plays twelve shots for 1.75 seconds e
 - To build the page with an alternate configuration, run `cargo run --locked --example homepage -- --reel path/to/config.json`. The next default build restores the shots in `site/hero.json`.
 
 Select any timeline segment to pause on a scene. Select its name for the experiment details. Playback pauses offscreen and starts paused with reduced motion.
+
+## Catalog previews
+
+The video pipeline renders one 960 × 480 WebP per simulation, study, optical bench and accelerator stage. Run `scripts/render-hero.py --previews-only` to refresh the stills without encoding the movie. A normal reel render or `--publish` also refreshes them. The quick `--sheet` and local `--movie-only` paths skip this step.
+
+New experiments join automatically through the catalog. The offline build generates missing previews and embeds every image for use without a server. Pages requests just the image for the open dialog. Its build checks every file and fails on missing or truncated assets, so commit [the previews](../site/media/previews/) with catalog changes.
+
+[previews.json](../site/previews.json) contains optional framing adjustments keyed by filename without the extension. Simulations advance 24 ticks by default. Use the same camera, exposure, warmup and control options as the reel. Single frames sample the midpoint of each range. For example, `simulation-astro-roche` captures a close pass. The empty scene shows an example with two jets. Accelerator previews use the normalized `station` along the beamline. These settings affect the stills only.
 
 ## Publishing
 

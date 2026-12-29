@@ -86,7 +86,7 @@ extension Item {
     if studio.cameraReset != reset || bounds.size != previous { fit() }
     needsDisplay = true
   }
-  func fit() {
+  func fit(padding: CGSize = CGSize(width: 142, height: 228)) {
     guard bounds.width > 0, bounds.height > 0 else { return }
     reset = studio.cameraReset
     previous = bounds.size
@@ -100,7 +100,8 @@ extension Item {
     center = CGPoint(x: r.midX, y: r.midY)
     scale = max(
       0.5,
-      min((bounds.width - 142) / max(0.45, r.width), (bounds.height - 228) / max(0.25, r.height)))
+      min((bounds.width - padding.width) / max(0.45, r.width),
+          (bounds.height - padding.height) / max(0.25, r.height)))
   }
   func hit(_ p: CGPoint) -> Int? {
     studio.document.items.indices.reversed().first { i in
