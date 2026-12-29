@@ -45,7 +45,8 @@ import SwiftUI
           if label == "search" {
             precondition(table?.numberOfRows == find("spectrometer").count + 1)
           } else {
-            precondition((table?.selectedRow ?? -1) >= 0, "Missing selection in \(label)")
+            precondition((table?.selectedRow ?? -1) >= 0,
+              "Missing selection in \(label) with \(table?.numberOfRows ?? -1) rows, query \(studio.query.text), lab \(studio.labKey ?? "-")")
           }
         }
       }
@@ -53,7 +54,7 @@ import SwiftUI
       await check("bench")
       studio.searching = true
       await check("focus")
-      studio.search = "spectrometer"
+      studio.query.text = "spectrometer"
       await check("search")
       precondition(!studio.searching)
       let entry = index.byID["nebula"]!
@@ -597,7 +598,7 @@ import SwiftUI
       s.panel = nil
       try? await Task.sleep(for: .milliseconds(450))
       window.setContentSize(NSSize(width: 960, height: 620))
-      s.search = "RF"
+      s.query.text = "RF"
       await snap(6)
       exit(0)
     }

@@ -21,6 +21,30 @@ fn norm(g: &[V]) -> f64 {
     g.iter().map(|z| z.length_squared()).sum()
 }
 #[test]
+fn lens_cache_matches_fresh_frames_during_edits() {
+    let mut w = World::new(config("gr-lens"));
+    let mut cache = RenderCache::default();
+    for edit in 0..8 {
+        match edit {
+            0 => (),
+            1 => w.c.values[2] += 0.12,
+            2 => w.c.values[0] += 0.07,
+            3 => w.c.values[1] -= 0.05,
+            4 => w.c.camera[2] *= 1.2,
+            5 => w.c.camera[3] -= 0.03,
+            6 => w.technical = true,
+            _ => w.technical = false,
+        }
+        w.tick += 1;
+        let mut cached = Image::new();
+        let mut fresh = Image::new();
+        w.render_cached(&mut cached, 0, &mut cache);
+        w.render(&mut fresh, 0);
+        assert!(cached.linear() == fresh.linear(), "edit {edit}");
+    }
+}
+
+#[test]
 fn every_world_advances_and_renders_finite_layers() {
     let mut seen = std::collections::HashSet::new();
     for lab in catalog() {

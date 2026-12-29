@@ -8,6 +8,8 @@
     let shots: [Shot]
 
     struct Shot: Decodable {
+      enum Kind: String, Decodable { case simulation, study }
+      let kind: Kind?
       let key: String
       let mode: String?
       let controls: [String: [Double]]?
@@ -84,8 +86,9 @@
       (1...3600).contains(reel.framesPerShot), !reel.shots.isEmpty, let gpu = StudyGPU.shared
     else { throw Problem(error: "Invalid frame settings or Metal unavailable") }
     for shot in reel.shots {
-      let world = worlds.first { $0.id == shot.key }
-      let study = catalog.studies.first { $0.key == shot.key }
+      // The Plasma lantern simulation and Emission nebulae study share a key.
+      let world = shot.kind == .study ? nil : worlds.first { $0.id == shot.key }
+      let study = shot.kind == .simulation ? nil : catalog.studies.first { $0.key == shot.key }
       let grade = Grade(ev: shot.exposure ?? 0)
       FileHandle.standardError.write(Data("Rendering \(shot.key)\n".utf8))
       for i in 0..<reel.framesPerShot {

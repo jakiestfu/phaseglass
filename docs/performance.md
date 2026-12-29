@@ -12,7 +12,7 @@ Run `scripts/benchmark-fps.sh` on a logged-in Mac with Metal. The script builds 
 | `SECONDS_PER_CASE` | 1.5 | Measurement period after 0.4 seconds of warmup, from 0.5 to 120 seconds |
 | `SCENES` | All | Comma-separated IDs such as `studio,gr-kerr,wave-bessel,study-waist,bench-0` |
 | `STUDY_MODE` | 0 | Zero-based view index for the selected studies. Use 2 for the [Crossed and Chaos comparisons](flagships.md). An unsupported index fails the audit. |
-| `SUITE` | `all` | Choose `simulations` for the live presets, `light` for the 24 Light & Matter studies, `studies` for guided studies and accelerator, or `benches` for the 12 bench presets |
+| `SUITE` | `all` | Choose `featured` for the current homepage selection, `simulations` for the live presets, `light` for the 24 Light & Matter studies, `studies` for guided studies and accelerator, or `benches` for the 12 bench presets |
 | `RENDERING` | `luminous` | Set to `technical` for the other grade |
 | `PRESENT` | `0` | Set to `1` to hide sidebars and use the full window for simulation playback, movement and guided study sweeps |
 | `MEASURE` | `display` | Set to `render` for a separate Metal completion test across all suites |
@@ -28,6 +28,8 @@ The first column after PASS or FAIL gives the scene ID. Use the part before the 
 
 ## Reading the report
 
+Use `SUITE=featured scripts/benchmark-fps.sh` to test the experiments in [the reel](../site/hero.json). This measures the interactive app using each preset’s normal benchmark gestures. It does not time the encoded video. Use `SCENES` separately for a custom list.
+
 Every simulation gets a playback sample and a moving sample using its interaction handler. The latter moves the lens in Light sculpture, tilts the observer in Photon rings and paints the input pupil in wave optics. Guided studies sweep a quantized control. The accelerator varies the RF setting. Benches move a component. The program prints the mean FPS, 95th percentile frame interval and longest interval for each sample. Idle pauses outside a sample do not count. A stall within the sample does.
 
 Display mode uses Metal presentation timestamps for simulation playback and movement, study adjustments and accelerator adjustments. A static study may submit a single frame whose presentation callback arrives only when the next frame replaces it. For that reason, study and accelerator opening times use GPU completion. Bench openings and edits also use GPU completion, including the double-slit spacing sweep. The software fallback counts generated frames. The report labels the render-ready measurements.
@@ -41,6 +43,10 @@ Exit 0 means all selected checks passed. Exit 1 means at least one budget failed
 Run `cargo run -- --previews --retina` to compare Photon rings, Orbiting flare and all three guided Schwarzschild views against the Rust reference at 960 × 480. This checks luminous emission, technical emission and redshift at three inclinations. The test fails if the mean absolute difference exceeds two 8-bit channel levels. It also renders at 1,728, 3,456 and 4,098 pixels wide, then demonstrates double-slit animation and a live camera orbit.
 
 The native Metal pipeline sizes its drawables from the backing pixels of the current window. It retains scene geometry across resizes. Vector geometry, double-slit wavefronts, Schwarzschild shading and Kerr rays are evaluated at the destination resolution. Numerical fields use bounded cubic reconstruction in linear light. Increasing display density leaves the model grid and detector bins unchanged. On Macs without Metal the software preview has a fixed resolution.
+
+## Shared rendering work
+
+On macOS, independent scanlines and ferrofluid columns run on the system dispatch pool. Each worker writes disjoint pixels, and every frame waits for its complete field. Other platforms use scoped Rust threads. Einstein arcs keeps one full-resolution background per live session. Changing a lens or the camera invalidates that projection. Source motion and time still update the galaxy on every frame.
 
 ## Before merging a renderer change
 

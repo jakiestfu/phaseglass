@@ -40,8 +40,8 @@ pub fn ferrofluid(p: &[f64], mode: usize) -> Frame {
     let yy = axes(V::Y, 644);
     // Occlusion is local to a screen column. Split the projection into
     // disjoint strips before transposing to the shared linear image.
-    let mut columns = vec![[Color::ZERO; HEIGHT]; WIDTH];
-    let render_column = |x: usize, column: &mut [Color; HEIGHT]| {
+    let mut columns = vec![Color::ZERO; WIDTH * HEIGHT];
+    parallel_rows(&mut columns, HEIGHT, |x, column| {
         let xs = &xx[x];
         let mut bottom = 480;
         for (j, ys) in yy.iter().enumerate().rev() {
@@ -83,18 +83,8 @@ pub fn ferrofluid(p: &[f64], mode: usize) -> Frame {
                 break;
             }
         }
-    };
-    std::thread::scope(|scope| {
-        for (strip, part) in columns.chunks_mut(120).enumerate() {
-            let render = &render_column;
-            scope.spawn(move || {
-                for (i, col) in part.iter_mut().enumerate() {
-                    render(strip * 120 + i, col);
-                }
-            });
-        }
     });
-    im.map(|x, y| columns[x as usize][y as usize]);
+    im.map(|x, y| columns[x as usize * HEIGHT + y as usize]);
     graph(
         im,
         if ratio <= 1. {

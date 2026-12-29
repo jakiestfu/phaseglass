@@ -20,7 +20,12 @@ private enum Shelf: String, CaseIterable {
 }
 
 struct LabBrowser: View {
-  @EnvironmentObject var s: Studio
+  // Only selection and search state affect this list. Keep it independent
+  // of Studio's camera, detector, playback and inspector invalidations.
+  let s: Studio
+  @Bindable var query: LibraryQuery
+  let labKey: String?
+  let live, presenting, searching: Bool
   @AppStorage("phaseglassFavorites") private var favorites = ""
   @AppStorage("worldStars") private var worldStars = ""
   @AppStorage("phaseglassHistory") private var history = ""
@@ -33,7 +38,7 @@ struct LabBrowser: View {
 
   private var index: ExperimentIndex { s.experimentIndex }
   private var selection: String? {
-    s.inWorlds ? "world:" + (worldID ?? s.worlds.lab.id) : s.labKey
+    live ? "world:" + (worldID ?? s.worlds.lab.id) : labKey
   }
   private var pinned: Set<String> {
     Set(
@@ -70,7 +75,7 @@ struct LabBrowser: View {
     s.openExperiment(entry)
   }
   private func reset() {
-    s.search = ""
+    query.text = ""
     shelf = .all
     focus = false
   }
@@ -115,15 +120,15 @@ struct LabBrowser: View {
     VStack(spacing: 8) {
       HStack(spacing: 6) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-        TextField("Search experiments", text: $s.search).textFieldStyle(.plain).focused($focus)
-          .onSubmit { if let first = rows.first, !s.search.isEmpty { open(first) } }
+        TextField("Search experiments", text: $query.text).textFieldStyle(.plain).focused($focus)
+          .onSubmit { if let first = rows.first, !query.text.isEmpty { open(first) } }
           .onExitCommand {
-            s.search = ""
+            query.text = ""
             focus = false
           }
-        if !s.search.isEmpty {
+        if !query.text.isEmpty {
           Button("Clear search", systemImage: "xmark.circle.fill") {
-            s.search = ""
+            query.text = ""
             focus = true
           }.buttonStyle(.plain).labelStyle(.iconOnly)
         }
@@ -144,7 +149,7 @@ struct LabBrowser: View {
               systemImage: "star"
             ) { toggle(current) }
           }
-          if s.search.isEmpty && shelf != .recent && shelf != .favorites && shelf != .benches {
+          if query.text.isEmpty && shelf != .recent && shelf != .favorites && shelf != .benches {
             Divider()
             Button("Expand all") { expanded = Set(index.topics) }
             Button("Collapse all") {
@@ -169,7 +174,7 @@ struct LabBrowser: View {
   }
   private var empty: some View {
     VStack(spacing: 8) {
-      let searching = !s.search.isEmpty
+      let searching = !query.text.isEmpty
       Image(systemName: searching ? "magnifyingglass" : shelf.icon).font(.title2)
       Text(searching ? "No matches" : "No \(shelf.rawValue.lowercased())").font(.headline)
       if !searching && shelf == .favorites {
@@ -180,10 +185,10 @@ struct LabBrowser: View {
   }
   var body: some View {
     let stars = pinned
-    let rows = ExperimentIndex.results(items(stars), s.search)
+    let rows = ExperimentIndex.results(items(stars), query.text)
     let groups = Dictionary(grouping: rows, by: \.topic)
     let topics = index.topics.filter { groups[$0] != nil }
-    let flat = !s.search.isEmpty || shelf == .recent || shelf == .favorites || topics.count == 1
+    let flat = !query.text.isEmpty || shelf == .recent || shelf == .favorites || topics.count == 1
     VStack(spacing: 0) {
       header(rows)
       ScrollViewReader { proxy in
@@ -222,18 +227,18 @@ struct LabBrowser: View {
           }
           .overlay { if rows.isEmpty { empty } }
           .onChange(of: selection, initial: true) { _, id in
-            guard let id, let item = index.byID[id], !s.presenting else { return }
+            guard let id, let item = index.byID[id], !presenting else { return }
             remember(id)
             revealed = item.topic
             if !rows.contains(where: { $0.id == id }) { reset() }
             scrollTarget = id
           }
-          .onChange(of: s.search) { _, query in
+          .onChange(of: query.text) { _, query in
             if query.isEmpty, let selection { revealed = index.byID[selection]?.topic }
             scrollTarget = query.isEmpty ? selection : rows.first?.id
           }
           .onChange(of: shelf) { _, _ in
-            if shelf == .all && s.search.isEmpty, let selection {
+            if shelf == .all && query.text.isEmpty, let selection {
               revealed = index.byID[selection]?.topic
               scrollTarget = selection
             } else {
@@ -241,7 +246,7 @@ struct LabBrowser: View {
             }
           }
           .task(id: scrollTarget) {
-            guard let id = scrollTarget, !s.presenting else { return }
+            guard let id = scrollTarget, !presenting else { return }
             await Task.yield()
             if !Task.isCancelled {
               proxy.scrollTo(id)
@@ -253,10 +258,10 @@ struct LabBrowser: View {
     .onReceive(s.worlds.$lab) { lab in
       if worldID != lab.id { worldID = lab.id }
     }
-    .onChange(of: s.searching, initial: true) { _, active in
+    .onChange(of: searching, initial: true) { _, active in
       if active {
         shelf = .all
-        s.search = ""
+        query.text = ""
         focus = true
         s.searching = false
       }

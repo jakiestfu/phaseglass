@@ -109,7 +109,7 @@ struct WorldFrame: Decodable {
   private var opening: URL?
   private var exporting: (URL, Bool)?
   init() {
-    let catalog: [WorldLab] = try! Engine.call("worlds")
+    let catalog = LabCatalog.simulations
     labs = catalog
     lab = catalog[0]
     config = catalog[0].preset

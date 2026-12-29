@@ -1,7 +1,7 @@
 import Combine
 import SwiftUI
 
-struct Parameter: Decodable {
+struct Parameter: Decodable, Equatable {
   let name, unit: String
   let min, max, value, step: Double
   func quantize(_ x: Double) -> Double {
@@ -318,6 +318,51 @@ struct StudyInspector: View {
   }
 }
 
+// Rebuilding every slider, formatter and context menu for one changing
+// parameter stalls the main thread during a sweep. Only refresh changed rows.
+private struct StudySlider: View, Equatable {
+  let s: Studio
+  let study: String
+  let stage: Int?
+  let i: Int
+  let p: Parameter
+  let current: Double
+  nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.s === rhs.s && lhs.study == rhs.study && lhs.stage == rhs.stage
+      && lhs.i == rhs.i && lhs.p == rhs.p && lhs.current == rhs.current
+  }
+  var body: some View {
+    let binding = Binding<Double>(
+      get: { current },
+      set: { x in
+        guard x.isFinite, var next = s.document.setup, next.study == study,
+          stage == nil || next.line?.stage == stage else { return }
+        if let stage {
+          next.line?.values[stage][i] = p.quantize(x)
+        } else {
+          next.values[i] = p.quantize(x)
+        }
+        s.adjust(next)
+      })
+    return VStack(spacing: 4) {
+      LabeledContent(p.name) {
+        ParameterField(parameter: p, value: binding, pause: { s.monitor.pause(s) })
+      }
+      Slider(
+        value: binding, in: p.min...p.max,
+        onEditingChanged: { editing in
+          if editing {
+            s.monitor.pause(s)
+            s.beginEdit()
+          } else {
+            s.endEdit()
+          }
+        }
+      ).controlSize(.small).accessibilityLabel(p.name)
+    }.padding(.vertical, 2)
+  }
+}
+
 private struct StudyParameters: View {
   @EnvironmentObject var s: Studio
   let lab: Study
@@ -329,33 +374,7 @@ private struct StudyParameters: View {
   @ObservedObject var monitor: StudyMonitor
   func slider(_ p: Parameter, _ i: Int, _ stage: Int? = nil) -> some View {
     let current = stage.flatMap { setup.line?.values[$0][i] } ?? setup.values[i]
-    let binding = Binding<Double>(
-      get: { current },
-      set: { x in
-        guard x.isFinite, var next = s.document.setup, next.study == lab.key else { return }
-        if let stage {
-          next.line?.values[stage][i] = p.quantize(x)
-        } else {
-          next.values[i] = p.quantize(x)
-        }
-        s.adjust(next)
-      })
-    return VStack(spacing: 4) {
-      LabeledContent(p.name) {
-        ParameterField(parameter: p, value: binding, pause: { monitor.pause(s) })
-      }
-      Slider(
-        value: binding, in: p.min...p.max,
-        onEditingChanged: { editing in
-          if editing {
-            monitor.pause(s)
-            s.beginEdit()
-          } else {
-            s.endEdit()
-          }
-        }
-      ).controlSize(.small).accessibilityLabel(p.name)
-    }.padding(.vertical, 2)
+    return StudySlider(s: s, study: lab.key, stage: stage, i: i, p: p, current: current).equatable()
   }
   var body: some View {
     ScrollView {
@@ -473,6 +492,7 @@ struct StudyPane<Controls: View>: View {
   let controls: (Bool) -> Controls
   @ObservedObject var tools: SceneTools
   @State private var direction = 1.0
+  @State private var controlsReady = false
   private var knobs: [Parameter] {
     if setup.follow != nil {
       return [Parameter(name: "Lattice position", unit: "%", min: 0, max: 100, value: 0, step: 0.1)]
@@ -707,15 +727,25 @@ struct StudyPane<Controls: View>: View {
             Text(frame.caption).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             StudyPlot(frame: frame, baseline: tools.reference?.frame).frame(
               height: linked ? 72 : 106)
+          } else {
+            // Reserve the plot and caption so the first image keeps its
+            // final size when the readout arrives.
+            Color.clear.frame(height: linked ? 72 : 106)
+            Text(" ").font(.caption)
           }
-          playback
-          HStack(spacing: 4) {
-            Spacer(minLength: 0)
-            SceneButtons(tools: tools, monitor: monitor, setup: setup).fixedSize()
-            Spacer(minLength: 0)
-            controls(geometry.size.width < 530)
+          if controlsReady {
+            playback
+            HStack(spacing: 4) {
+              Spacer(minLength: 0)
+              SceneButtons(tools: tools, monitor: monitor, setup: setup).fixedSize()
+              Spacer(minLength: 0)
+              controls(geometry.size.width < 530)
+            }
+            .padding(.leading, FrameRate.gutter - (narrow ? 13 : 22))
+          } else {
+            Color.clear.frame(height: 22)
+            Color.clear.frame(height: 36)
           }
-          .padding(.leading, FrameRate.gutter - (narrow ? 13 : 22))
         }
         .padding(.horizontal, narrow ? 13 : 22).padding(.vertical, FrameRate.inset)
         .frame(width: geometry.size.width, height: geometry.size.height)
@@ -730,6 +760,13 @@ struct StudyPane<Controls: View>: View {
     .onChange(of: setup.follow != nil) { _, _ in
       tools.resetRange()
       direction = 1
+    }
+    .task(id: monitor.image != nil || s.errorMessage != nil) {
+      // Let the first picture reach the canvas before building playback
+      // menus. Keep them mounted for later switches and for solver errors.
+      guard !controlsReady, monitor.image != nil || s.errorMessage != nil else { return }
+      await Task.yield()
+      if !Task.isCancelled { controlsReady = true }
     }
     .task(id: monitor.playing) { await play() }
   }

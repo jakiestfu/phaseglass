@@ -207,18 +207,27 @@ pub(super) fn backdrop(im: &mut Image, cam: Camera) {
         let light = (-lane * lane).exp() * ((gas + 0.76).max(0.)).powi(2);
         vec3(0.19, 0.36, 0.84) * (0.0014 + light * 0.008)
     });
-    for i in 1..11600 {
-        let pos = p(
-            noise(i) * 6. - 3.,
-            noise(i + 5500) * 4. - 2.,
-            noise(i + 10400) * 5. - 2.5,
-        );
+    // Directions and flux are fixed. Only the projection varies during orbit.
+    static STARS: OnceLock<Vec<(P, Color)>> = OnceLock::new();
+    let stars = STARS.get_or_init(|| {
+        (1..11600)
+            .map(|i| {
+                let pos = p(
+                    noise(i) * 6. - 3.,
+                    noise(i + 5500) * 4. - 2.,
+                    noise(i + 10400) * 5. - 2.5,
+                );
+                let f = noise(i + 18000) as f32;
+                let color = COOL.lerp(vec3(1., 0.78, 0.56), noise(i + 22000) as f32);
+                // Many faint stars and a sparse foreground of saturated sources.
+                let flux = 0.008 + 0.12 * f.powi(4) + 0.68 * f.powi(32) + 14. * f.powi(940);
+                (pos, color * flux)
+            })
+            .collect()
+    });
+    for &(pos, flux) in stars {
         let q = CENTER + v(pos.dot(cam.right), pos.dot(cam.down)) * 240.;
-        let f = noise(i + 18000) as f32;
-        let color = COOL.lerp(vec3(1., 0.78, 0.56), noise(i + 22000) as f32);
-        // Many faint stars and a sparse foreground of saturated sources.
-        let flux = 0.008 + 0.12 * f.powi(4) + 0.68 * f.powi(32) + 14. * f.powi(940);
-        im.stellar(q, color * flux);
+        im.stellar(q, flux);
     }
 }
 pub(crate) fn sun(im: &mut Image, q: V, tint: Color, size: f64, core: bool) {

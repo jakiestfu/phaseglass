@@ -435,19 +435,28 @@ fn paths(w: &World, im: &mut Image) {
         }
     }
 }
-fn lens(w: &World, im: &mut Image) {
+// Source motion and rotation do not affect the deflected background.
+// Keep just one full-resolution sky per session, outside rewind snapshots.
+pub(super) struct LensSky {
+    key: [f64; 5],
+    sky: Image,
+}
+fn lens(w: &World, im: &mut Image, cache: &mut Option<LensSky>) {
     let cam = Camera::new(&w.c);
     let p = &w.c.values;
     let source = v(p[2], p[3]);
-    sampled(im, 1, |pix| {
+    let project = |pix| {
         let q = cam.plane(pix);
         let mut y = q;
         for (f, m) in [(-p[0], 1.), (1., p[0])] {
             let d = q - V::X * (p[1] * f / (1. + p[0]));
             y -= d * (0.54 * m / (1. + p[0]) / d.length_squared().max(0.0001))
         }
-        let d = y - source;
-        if w.technical {
+        y
+    };
+    if w.technical {
+        sampled(im, 1, |pix| {
+            let d = project(pix) - source;
             GOLD * (2. * (-180. * d.length_squared()).exp()) as f32
                 + ICE
                     * ((-10. * d.length()).exp()
@@ -455,9 +464,24 @@ fn lens(w: &World, im: &mut Image) {
                             + 0.72
                                 * (d.to_angle() * 2. + d.length() * 40. - w.tick as f64 * 0.009)
                                     .cos())) as f32
-        } else {
-            cosmos::sky(y) * 0.58 + cosmos::galaxy(d, w.tick as f64 * 0.0045)
-        }
+        });
+        return;
+    }
+    let key = [cam.origin.x, cam.origin.y, cam.zoom, p[0], p[1]];
+    if cache.as_ref().is_some_and(|entry| entry.key != key) {
+        *cache = None;
+    }
+    let background = cache
+        .get_or_insert_with(|| {
+            let mut sky = Image::new();
+            sampled(&mut sky, 1, |pix| cosmos::sky(project(pix)) * 0.58);
+            LensSky { key, sky }
+        })
+        .sky
+        .linear();
+    im.map(|x, y| {
+        let d = project(v(x + 0.5, y + 0.5)) - source;
+        background[y as usize * WIDTH + x as usize] + cosmos::galaxy(d, w.tick as f64 * 0.0045)
     })
 }
 fn flight(w: &World, im: &mut Image) {
@@ -544,7 +568,12 @@ fn strain(w: &World, im: &mut Image) {
         }
     }
 }
-pub(super) fn render(w: &World, im: &mut Image, detail: usize) -> String {
+pub(super) fn render(
+    w: &World,
+    im: &mut Image,
+    detail: usize,
+    cache: &mut Option<LensSky>,
+) -> String {
     match w.key() {
         "gr-kerr" | "gr-flare" => {
             disk(w, im, detail);
@@ -555,7 +584,7 @@ pub(super) fn render(w: &World, im: &mut Image, detail: usize) -> String {
             "Equatorial trajectories · signed angular momentum"
         }
         "gr-lens" => {
-            lens(w, im);
+            lens(w, im, cache);
             "Image plane · drag the background source"
         }
         "gr-flight" => {

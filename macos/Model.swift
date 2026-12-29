@@ -10,6 +10,18 @@ struct Catalog: Decodable {
   let experiments: [Experiment]
   let materials: [String]
 }
+// Immutable Rust metadata can decode while AppKit is preparing the first window.
+// Static initialization also synchronizes any early open-file or preview request.
+enum LabCatalog {
+  static let studies: Catalog = try! Engine.call("catalog")
+  static let simulations: [WorldLab] = try! Engine.call("worlds")
+  static let index = ExperimentIndex(studies, simulations)
+}
+
+@Observable final class LibraryQuery {
+  var text = ""
+}
+
 struct Experiment: Decodable {
   let name, hint, data, group, symbol: String
   let selection: Int
@@ -90,9 +102,11 @@ enum Engine {
       }
     }!
     defer { phaseglass_free(raw) }
-    let data = Data(bytes: raw, count: strlen(raw))
+    let data = Data(bytesNoCopy: raw, count: strlen(raw), deallocator: .none)
     let decoder = JSONDecoder()
-    if let problem = try? decoder.decode(Problem.self, from: data) { throw problem }
+    // The Rust bridge emits a single-key object on error. Avoid parsing
+    // every successful catalog, trace and mouse edit twice.
+    if data.starts(with: #"{"error":"#.utf8) { throw try decoder.decode(Problem.self, from: data) }
     return try decoder.decode(T.self, from: data)
   }
   static func encode(_ items: [Item]) throws -> String {
@@ -117,14 +131,14 @@ struct Document {
   let network = Network()
   let timeline = SequenceStudio()
   @Published var panel: StudioPanel?
-  @Published var search = ""
+  let query = LibraryQuery()
   @Published var searching = false
   let library =
     CommandLine.arguments.contains("--previews")
       || CommandLine.arguments.contains("--benchmark-fps")
     ? ProjectLibrary(file: nil) : ProjectLibrary()
   let catalog: Catalog
-  lazy var experimentIndex = ExperimentIndex(catalog, worlds.labs)
+  var experimentIndex: ExperimentIndex { LabCatalog.index }
   let monitor = StudyMonitor()
   var sceneTools = SceneTools()
   var study: Study? {
@@ -220,7 +234,7 @@ struct Document {
 
   init() {
     // The catalogue is compiled into the Rust executable and checked by the workspace tests.
-    catalog = try! Engine.call("catalog")
+    catalog = LabCatalog.studies
     load(0)
     if let name = CommandLine.arguments.dropFirst().first, !name.hasPrefix("-") {
       open(URL(fileURLWithPath: name))

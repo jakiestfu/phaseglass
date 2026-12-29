@@ -2,7 +2,7 @@
   <img src="assets/AppIcon.png" width="108" alt="Phaseglass optical P">
 </p>
 <h1 align="center">Phaseglass</h1>
-<p align="center">Phaseglass is a beautifully designed physics laboratory where you can explore the universe at virtually every scale, experiment with its fundamental laws, and discover connections between seemingly unrelated phenomena.</p>
+<p align="center">Phaseglass is a beautifully designed physics lab for exploring the universe at virtually every scale.</p>
 <p align="center">
   <a href="https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip"><strong>Download for Mac</strong></a>
   · <a href="https://jakiestfu.github.io/phaseglass/">Watch the reel</a>
@@ -55,6 +55,7 @@ Keep the benchmark window visible. Run the full catalog or focus on a few full-s
 
 ```sh
 scripts/benchmark-fps.sh
+SUITE=featured scripts/benchmark-fps.sh
 FULLSCREEN=1 PROFILE=1 SCENES=studio,gr-kerr,gr-flare SECONDS_PER_CASE=3 scripts/benchmark-fps.sh
 ```
 

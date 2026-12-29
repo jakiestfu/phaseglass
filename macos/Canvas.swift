@@ -1,5 +1,21 @@
 import SwiftUI
 
+// Composite the stationary illumination separately. Repainting a cached
+// Retina bitmap into the window's floating-point backing consumed most of
+// the main thread during a drag, even when the camera hadn't moved.
+struct BenchIllumination: View {
+  @Environment(\.colorScheme) private var scheme
+  var body: some View {
+    let dark = scheme == .dark
+    let ink = Color(white: dark ? 0.045 : 1)
+    EllipticalGradient(
+      colors: [Color(white: dark ? 0.064 : 1), ink.opacity(0.94), ink.opacity(0.8),
+        ink.opacity(0.42), ink.opacity(0)],
+      center: .center, startRadiusFraction: 0.08, endRadiusFraction: 0.5)
+      .allowsHitTesting(false)
+  }
+}
+
 struct OpticalCanvas: NSViewRepresentable {
   @ObservedObject var studio: Studio
   let onReady: (() -> Void)?
@@ -51,7 +67,6 @@ extension Item {
   var factor: Double { scale * studio.zoom }
   let renderer = LightRenderer()
   var onReady: (() -> Void)?
-  var backgroundImage: (size: CGSize, scale: CGFloat, dark: Bool, image: CGImage)?
   private enum Drag {
     case pan(CGPoint)
     case move(Int, CGPoint)
@@ -217,8 +232,7 @@ extension Item {
 
     guard let s = studio, let cg = NSGraphicsContext.current?.cgContext else { return }
     if previous != bounds.size || reset != s.cameraReset { fit() }
-    let technical = s.technical
-    backdrop(cg, technical)
+    if s.technical { drawGrid(cg) }
     for (i, e) in s.document.items.enumerated() { drawPart(cg, e, i, s.document.selected == i) }
     let rays = renderer.draw(cg, view: self, studio: s)
     // Commit the first exposure before requesting the inspector's controls.

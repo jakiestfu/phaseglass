@@ -6,7 +6,9 @@ out="${CARGO_TARGET_DIR:-target}/release"
 app="$out/Phaseglass.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 # Replace the executable atomically so an older running instance keeps its image.
-cp "$out/phaseglass" "$app/Contents/MacOS/Phaseglass.new"
+# Keep the Cargo binary intact for local profiling. Only discard local symbols
+# from the distribution copy, before signing the completed bundle.
+xcrun strip -x -o "$app/Contents/MacOS/Phaseglass.new" "$out/phaseglass"
 mv -f "$app/Contents/MacOS/Phaseglass.new" "$app/Contents/MacOS/Phaseglass"
 # Cargo's display ID depends on the checkout directory name.
 version=$(cargo metadata --locked --no-deps --format-version 1 | python3 -c '
@@ -45,6 +47,6 @@ codesign --verify --deep --strict "$app"
 printf 'Built %s\n' "$app"
 
 # Keep the download and its inventory together for static hosting.
+ditto -c -k --norsrc --zlibCompressionLevel 9 --keepParent "$app" site/Phaseglass.zip
+python3 scripts/package-size.py site/Phaseglass.zip "$version"
 cargo run --release --locked --example homepage -- "$@"
-ditto -c -k --keepParent "$app" site/Phaseglass.zip
-printf 'Built site/Phaseglass.zip\n'

@@ -123,6 +123,49 @@ fn rasterize(pixels: &mut [Color], strokes: &[Stroke]) {
         }
     }
 }
+// One writer per scanline. Overlapping study sweeps can otherwise start
+// dozens of short-lived OS threads for each frame.
+pub(crate) fn parallel_rows(
+    pixels: &mut [Color],
+    width: usize,
+    work: impl Fn(usize, &mut [Color]) + Sync,
+) {
+    assert!(width > 0 && pixels.len().is_multiple_of(width));
+    let paint = |first: usize, strip: &mut [Color]| {
+        for (row, line) in strip.chunks_exact_mut(width).enumerate() {
+            work(first + row, line);
+        }
+    };
+    let height = pixels.len() / width;
+    #[cfg(target_os = "macos")]
+    {
+        use dispatch::{Queue, QueuePriority};
+        use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+        // Dispatch synchronously on the shared worker pool. Smaller strips
+        // balance bright, expensive regions against empty parts of the field.
+        let rows = height.div_ceil(32).max(1);
+        let mut strips: Vec<_> = pixels.chunks_mut(width * rows).enumerate().collect();
+        let failure = std::sync::Mutex::new(None);
+        Queue::global(QueuePriority::High).for_each(&mut strips, |(block, strip)| {
+            // Never unwind across the dispatch callback's C boundary.
+            if let Err(payload) = catch_unwind(AssertUnwindSafe(|| paint(*block * rows, strip))) {
+                *failure.lock().unwrap() = Some(payload);
+            }
+        });
+        if let Some(payload) = failure.into_inner().unwrap() {
+            resume_unwind(payload);
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    std::thread::scope(|scope| {
+        let rows = height.div_ceil(8).max(1);
+        for (block, strip) in pixels.chunks_mut(width * rows).enumerate() {
+            let paint = &paint;
+            scope.spawn(move || paint(block * rows, strip));
+        }
+    });
+}
+
 impl Default for Image {
     fn default() -> Self {
         Self::new()
@@ -161,19 +204,9 @@ impl Image {
     }
     pub fn map(&mut self, f: impl Fn(f64, f64) -> Color + Sync) {
         self.composite.take();
-        // Each worker owns complete scanlines. No temporary image, no reduction.
-        const ROWS: usize = HEIGHT / 8;
-        std::thread::scope(|scope| {
-            for (block, strip) in self.pixels.chunks_mut(WIDTH * ROWS).enumerate() {
-                let f = &f;
-                scope.spawn(move || {
-                    for (row, line) in strip.chunks_exact_mut(WIDTH).enumerate() {
-                        let y = (block * ROWS + row) as f64;
-                        for (x, p) in line.iter_mut().enumerate() {
-                            *p += f(x as f64, y);
-                        }
-                    }
-                });
+        parallel_rows(&mut self.pixels, WIDTH, |y, line| {
+            for (x, p) in line.iter_mut().enumerate() {
+                *p += f(x as f64, y as f64);
             }
         });
     }
@@ -314,6 +347,23 @@ impl SqrtVec for Vec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn parallel_rows_visit_every_pixel_once_including_partial_strips() {
+        let mut pixels = vec![Color::ZERO; 37 * 51];
+        parallel_rows(&mut pixels, 37, |y, row| {
+            for (x, pixel) in row.iter_mut().enumerate() {
+                *pixel += vec3(x as f32, y as f32, 1.);
+            }
+        });
+        for (i, pixel) in pixels.into_iter().enumerate() {
+            assert_eq!(pixel, vec3((i % 37) as f32, (i / 37) as f32, 1.));
+        }
+    }
+    #[test]
+    #[should_panic]
+    fn parallel_rows_return_worker_panics_to_caller() {
+        parallel_rows(&mut [Color::ZERO; 64], 1, |y, _| assert_ne!(y, 18));
+    }
     #[test]
     fn contiguous_fractional_strokes_have_no_bright_joints() {
         let mut a = Image::new();

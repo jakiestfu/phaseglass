@@ -1,5 +1,3 @@
-Phaseglass is a beautifully designed physics
-laboratory where you can explore the universe
-at virtually every scale, experiment with its
-fundamental laws, and discover connections
-between seemingly unrelated phenomena.
+Phaseglass is a beautifully designed
+physics lab for exploring the universe
+at virtually every scale.

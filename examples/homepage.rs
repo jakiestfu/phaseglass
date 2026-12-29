@@ -9,7 +9,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-fn catalog() -> serde_json::Value {
+fn catalog(keys_only: bool) -> serde_json::Value {
     let mut simulations = Vec::new();
     for lab in studies::worlds::catalog() {
         simulations.push(json!({
@@ -20,6 +20,10 @@ fn catalog() -> serde_json::Value {
     }
     let mut guided = Vec::new();
     for study in studies::ALL {
+        if keys_only {
+            guided.push(json!({"key": study.key}));
+            continue;
+        }
         let frame = study.preset().frame().expect(study.name);
         let mut item = json!(study);
         item["outputs"] = json!(
@@ -30,6 +34,9 @@ fn catalog() -> serde_json::Value {
                 .collect::<Vec<_>>()
         );
         guided.push(item);
+    }
+    if keys_only {
+        return json!({"simulations": simulations, "studies": guided});
     }
     let mut benches = Vec::new();
     for lab in &labs::LABS {
@@ -126,39 +133,105 @@ fn image(path: &Path) -> String {
     format!("data:image/{mime};base64,{}", base64(&encoded))
 }
 
+// Preserve simulation-first lookup for old recipes. Some studies and
+// simulations share a key, so the player needs the resolved catalog too.
+fn reel_item(data: &serde_json::Value, shot: &serde_json::Value) -> (&'static str, usize) {
+    let key = shot["key"].as_str().expect("Missing shot key");
+    let groups: &[&'static str] = match shot["kind"].as_str() {
+        Some("study") => &["studies"],
+        Some("simulation") => &["simulations"],
+        None => &["simulations", "studies"],
+        Some(kind) => panic!("Unknown kind {kind} for {key}"),
+    };
+    for group in groups {
+        if let Some(index) = data[group]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|item| item["key"] == key)
+        {
+            return (group, index);
+        }
+    }
+    panic!("Unknown shot {key}");
+}
+
+#[test]
+fn reel_resolves_shared_keys() {
+    let data = json!({"studies":[{"key":"nebula"}], "simulations":[{"key":"nebula"}]});
+    assert_eq!(
+        reel_item(&data, &json!({"key":"nebula"})),
+        ("simulations", 0)
+    );
+    assert_eq!(
+        reel_item(&data, &json!({"key":"nebula","kind":"study"})),
+        ("studies", 0)
+    );
+}
+
+fn package_sizes() -> String {
+    let archive = Path::new("site/Phaseglass.zip");
+    if !archive.exists() {
+        // The standalone site preview can be built before the first Mac package.
+        return String::new();
+    }
+    let sizes = Command::new("python3")
+        .arg("scripts/package-size.py")
+        .arg(archive)
+        .arg(env!("CARGO_PKG_VERSION"))
+        .output()
+        .expect("Python 3 is required to read the app archive");
+    assert!(
+        sizes.status.success(),
+        "{}",
+        String::from_utf8_lossy(&sizes.stderr)
+    );
+    format!(
+        "<span class=\"sizes\">{}</span>",
+        String::from_utf8(sizes.stdout).unwrap().trim()
+    )
+}
+
 fn main() {
-    let mut data = catalog();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    // Selecting an FPS suite needs IDs only. Don't run every solver before timing.
+    let mut data = catalog(args == ["--featured"]);
     let pages = args == ["--pages"];
     let config = match args.as_slice() {
-        [_] if pages => Path::new("site/hero.json"),
+        [flag] if pages || flag == "--featured" => Path::new("site/hero.json"),
         [] => Path::new("site/hero.json"),
         [flag] if flag == "--catalog" => {
             println!("{data}");
             return;
         }
         [flag, config] if flag == "--reel" => Path::new(config),
-        _ => panic!("Usage: homepage [--pages | --catalog | --reel CONFIG]"),
+        _ => panic!("Usage: homepage [--pages | --catalog | --featured | --reel CONFIG]"),
     };
     let recipe = fs::read(config).expect("Cannot read hero configuration");
     let reel: serde_json::Value = serde_json::from_slice(&recipe).unwrap();
-    let mut keys = Vec::new();
-    for shot in reel["shots"].as_array().expect("Missing shots") {
-        let key = shot["key"].as_str().expect("Missing shot key");
-        assert!(
-            ["simulations", "studies"].iter().any(|group| {
-                data[group]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|item| item["key"] == key)
-            }),
-            "Unknown shot {key}"
-        );
-        keys.push(key);
+    let shots: Vec<_> = reel["shots"]
+        .as_array()
+        .expect("Missing shots")
+        .iter()
+        .map(|shot| reel_item(&data, shot))
+        .collect();
+    assert!(!shots.is_empty(), "Empty reel");
+    if args == ["--featured"] {
+        let scenes: Vec<_> = shots
+            .iter()
+            .map(|&(group, index)| {
+                let key = data[group][index]["key"].as_str().unwrap();
+                if group == "studies" {
+                    format!("study-{key}")
+                } else {
+                    key.to_owned()
+                }
+            })
+            .collect();
+        println!("{}", scenes.join(","));
+        return;
     }
-    assert!(!keys.is_empty(), "Empty reel");
-    data["reel"] = json!(keys);
+    data["reel"] = json!(shots);
 
     // The movie is generated locally. Only reuse it with its original shot list and settings.
     let movie = Path::new("site/hero.mp4");
@@ -199,6 +272,7 @@ fn main() {
         .replace("{{base}}", "https://jakiestfu.github.io/phaseglass/")
         .replace("{{description}}", &description)
         .replace("{{architecture}}", architecture)
+        .replace("{{sizes}}", &package_sizes())
         .replace("{{version}}", env!("CARGO_PKG_VERSION"))
         .replace("{{total}}", &count.to_string());
     // Inline the artwork so the page works directly from disk.

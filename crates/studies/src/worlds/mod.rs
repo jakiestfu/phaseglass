@@ -192,6 +192,7 @@ pub struct Session {
 #[derive(Default)]
 struct RenderCache {
     disk: gr::Cache,
+    lens: Option<gr::LensSky>,
     pulse: Option<pulse::Propagation>,
     fel: Option<coupling::Source>,
 }
@@ -417,7 +418,7 @@ impl World {
             return pulse::render(self, im, detail, &mut cache.pulse);
         }
         if self.key().starts_with("gr-") {
-            return gr::render(self, im, detail);
+            return gr::render(self, im, detail, &mut cache.lens);
         }
         if self.key().starts_with("mhd-") {
             return mhd::render(self, im, detail);
@@ -479,15 +480,9 @@ pub(crate) fn sampled(im: &mut Image, scale: usize, f: impl Fn(V) -> Color + Syn
     }
     let (nx, ny) = (WIDTH / scale, HEIGHT / scale);
     let mut pixels = vec![Color::ZERO; nx * ny];
-    std::thread::scope(|scope| {
-        for (row, chunk) in pixels.chunks_mut(nx * ny.div_ceil(6)).enumerate() {
-            let f = &f;
-            scope.spawn(move || {
-                for (i, pixel) in chunk.iter_mut().enumerate() {
-                    let y = row * ny.div_ceil(6) + i / nx;
-                    *pixel = f((v((i % nx) as f64, y as f64) + V::splat(0.5)) * scale as f64);
-                }
-            });
+    parallel_rows(&mut pixels, nx, |y, line| {
+        for (x, pixel) in line.iter_mut().enumerate() {
+            *pixel = f((v(x as f64, y as f64) + V::splat(0.5)) * scale as f64);
         }
     });
     im.map(|x, y| {

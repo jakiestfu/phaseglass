@@ -18,6 +18,7 @@ import SwiftUI
     }
   #endif
   FrameBenchmark.shared.launch()
+  Task.detached(priority: .userInitiated) { _ = LabCatalog.index }
   Task.detached(priority: .userInitiated) {
     _ = MetalLight.Pipelines.shared
     _ = StudyGPU.shared
@@ -180,11 +181,14 @@ private struct Workspace: View {
     let _ = FrameBenchmark.shared.mark("workspace update")
     NavigationSplitView(columnVisibility: $columns) {
       Group {
-        if libraryReady { LabBrowser() } else { Color.clear }
+        if libraryReady {
+          LabBrowser(s: s, query: s.query, labKey: s.labKey, live: s.inWorlds,
+            presenting: s.presenting, searching: s.searching)
+        } else { Color.clear }
       }
         .onChange(of: mounted != nil || s.isWave || s.study != nil || s.inWorlds, initial: true) {
           _, ready in
-          // Index only once, after the first bench exposure. Keep the list
+          // Mount only once, after the first bench exposure. Keep the list
           // mounted across later switches so filters and scroll position survive.
           if ready && !libraryReady { libraryReady = true }
         }
@@ -396,6 +400,7 @@ private struct Workspace: View {
           }
         }
     )
+    .background { BenchIllumination() }
     .overlay(alignment: .bottom) {
       PulseStatus(studio: s).padding(.bottom, 78).allowsHitTesting(false)
     }

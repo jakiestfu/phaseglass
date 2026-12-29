@@ -275,6 +275,7 @@ pub(super) fn render(w: &World, im: &mut Image) -> String {
                 }
             }
         }
+        let centers = [map(w.bodies[0].x), map(w.bodies[1].x)];
         sampled(im, 2, |pix| {
             let q = (pix * 0.25).as_vec2().min(glam::vec2(238.99, 118.99));
             let i = q.x as usize + q.y as usize * 240;
@@ -285,7 +286,7 @@ pub(super) fn render(w: &World, im: &mut Image) -> String {
                 if d[j] < 0.001 {
                     continue;
                 }
-                let center = cam.project(w.bodies[j].x - origin);
+                let center = centers[j];
                 let p = ((pix - center) / cam.zoom).as_vec2();
                 let f = cosmos::cloud(p * 14.);
                 let star = if j == 0 {

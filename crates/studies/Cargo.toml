@@ -14,3 +14,6 @@ serde.workspace = true
 ron.workspace = true
 electromagnetism = { path = "../electromagnetism" }
 thermodynamics = { path = "../thermodynamics" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+dispatch = "0.2"

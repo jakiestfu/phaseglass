@@ -31,66 +31,28 @@ private func gradient(_ colors: [CGColor]) -> CGGradient {
 }
 
 extension BenchView {
-  func backdrop(_ cg: CGContext, _ technical: Bool) {
-    // The illumination behind the bench is independent of the camera,
-    // optics and hover state. Cache at exactly the current backing scale.
-    let scale = window?.backingScaleFactor ?? 1
-    func paint(_ context: CGContext) {
-      // Let the window material show through at every edge. Only the
-      // backing fades; the Metal light and drawn instruments stay intact.
-      let ink = dark ? 0.045 : 1.0
-      let grad = gradient([
-        gray(dark ? 0.064 : 1), gray(ink, 0.94), gray(ink, 0.8),
-        gray(ink, 0.42), gray(ink, 0),
-      ])
-      context.saveGState()
-      context.translateBy(x: bounds.midX, y: bounds.midY)
-      context.scaleBy(x: bounds.width / 2, y: bounds.height / 2)
-      context.drawRadialGradient(
-        grad, startCenter: .zero, startRadius: 0.16, endCenter: .zero, endRadius: 1,
-        options: .drawsBeforeStartLocation)
-      context.restoreGState()
-    }
-    let size = bounds.size
-    if backgroundImage?.size != size || backgroundImage?.scale != scale
-      || backgroundImage?.dark != dark
+  func drawGrid(_ cg: CGContext) {
+    var spacing = pow(10, ceil(log10(19 / factor))) * factor
+    if spacing > 95 { spacing /= 5 } else if spacing > 48 { spacing /= 2 }
+    let origin = screen(.zero)
+    let color = gray(dark ? 1 : 0, 0.085)
+    for x in stride(
+      from: origin.x.truncatingRemainder(dividingBy: spacing), through: bounds.width, by: spacing)
     {
-      backgroundImage = nil
-      if !inLiveResize, size.width > 0, size.height > 0,
-        let bitmap = CGContext(
-          data: nil, width: Int(ceil(size.width * scale)), height: Int(ceil(size.height * scale)),
-          bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
-          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-      {
-        bitmap.scaleBy(x: scale, y: scale)
-        paint(bitmap)
-        if let image = bitmap.makeImage() { backgroundImage = (size, scale, dark, image) }
-      }
+      line(cg, CGPoint(x: x, y: 0), CGPoint(x: x, y: bounds.height), 0.65, color)
     }
-    if let backgroundImage { cg.draw(backgroundImage.image, in: bounds) } else { paint(cg) }
-    if technical {
-      var spacing = pow(10, ceil(log10(19 / factor))) * factor
-      if spacing > 95 { spacing /= 5 } else if spacing > 48 { spacing /= 2 }
-      let origin = screen(.zero)
-      let color = gray(dark ? 1 : 0, 0.085)
-      for x in stride(
-        from: origin.x.truncatingRemainder(dividingBy: spacing), through: bounds.width, by: spacing)
-      {
-        line(cg, CGPoint(x: x, y: 0), CGPoint(x: x, y: bounds.height), 0.65, color)
-      }
-      for y in stride(
-        from: origin.y.truncatingRemainder(dividingBy: spacing), through: bounds.height, by: spacing
-      ) {
-        line(cg, CGPoint(x: 0, y: y), CGPoint(x: bounds.width, y: y), 0.65, color)
-      }
-      let a = CGPoint(x: 26, y: bounds.height - 87)
-      let b = a + CGPoint(x: 2 * spacing, y: 0)
-      let tick = CGPoint(x: 0, y: 3)
-      for (p, q) in [(a, b), (a - tick, a + tick), (b - tick, b + tick)] {
-        line(cg, p, q, 1, gray(dark ? 0.8 : 0.25))
-      }
-      caption(String(format: "%.3g mm", spacing * 2000 / factor), b + CGPoint(x: 39, y: 0))
+    for y in stride(
+      from: origin.y.truncatingRemainder(dividingBy: spacing), through: bounds.height, by: spacing
+    ) {
+      line(cg, CGPoint(x: 0, y: y), CGPoint(x: bounds.width, y: y), 0.65, color)
     }
+    let a = CGPoint(x: 26, y: bounds.height - 87)
+    let b = a + CGPoint(x: 2 * spacing, y: 0)
+    let tick = CGPoint(x: 0, y: 3)
+    for (p, q) in [(a, b), (a - tick, a + tick), (b - tick, b + tick)] {
+      line(cg, p, q, 1, gray(dark ? 0.8 : 0.25))
+    }
+    caption(String(format: "%.3g mm", spacing * 2000 / factor), b + CGPoint(x: 39, y: 0))
   }
 
   func caption(_ text: String, _ p: CGPoint, _ hover: Bool = false) {
