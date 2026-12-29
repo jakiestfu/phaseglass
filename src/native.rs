@@ -205,6 +205,7 @@ fn request(
     receive: Option<Receive>,
 ) -> Result<String, String> {
     match command {
+        "links" => return Ok(json!(crate::links::destinations()).to_string()),
         "worlds"=>return Ok(json!(studies::worlds::catalog()).to_string()),
         "radialFrame" => {
             let setup = serde_json::from_str(data).map_err(|_| "Invalid Schwarzschild request")?;

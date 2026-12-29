@@ -16,6 +16,11 @@ enum LabCatalog {
   static let studies: Catalog = try! Engine.call("catalog")
   static let simulations: [WorldLab] = try! Engine.call("worlds")
   static let index = ExperimentIndex(studies, simulations)
+  struct Destination: Decodable {
+    let id: String
+    let stage: Int?
+  }
+  static let links: [String: Destination] = try! Engine.call("links")
 }
 
 @Observable final class LibraryQuery {
@@ -126,7 +131,24 @@ struct Document {
 }
 
 @MainActor final class Studio: ObservableObject {
-  @Published var inWorlds = false
+  @Published var inWorlds = false {
+    didSet { if inWorlds && atHome { atHome = false } }
+  }
+  @Published var atHome = false
+  private(set) var resumeLive: Bool?
+  func showHome() {
+    guard !atHome else { return }
+    monitor.pause(self)
+    presenting = false
+    resumeLive = inWorlds
+    inWorlds = false
+    atHome = true
+  }
+  func resume() {
+    guard let resumeLive else { return }
+    inWorlds = resumeLive
+    atHome = false
+  }
   let worlds = WorldPlayer()
   let network = Network()
   let timeline = SequenceStudio()
@@ -239,6 +261,14 @@ struct Document {
     load(0)
     if let name = CommandLine.arguments.dropFirst().first, !name.hasPrefix("-") {
       open(URL(fileURLWithPath: name))
+    } else {
+      let automation = CommandLine.arguments.contains {
+        $0.hasPrefix("--benchmark-") || $0 == "--previews" || $0 == "--hero-frames"
+      }
+      atHome = !automation
+      #if DEBUG
+        if CommandLine.arguments.contains("--home") { atHome = true }
+      #endif
     }
     started = true
   }
@@ -345,6 +375,7 @@ struct Document {
     trace()
   }
   private func replace(_ next: Document) {
+    if atHome { atHome = false }
     let reuseCanvas = study == nil && !isWave && !inWorlds
     if next.setup == nil && presenting { presenting = false }
     endEdit()
@@ -451,8 +482,15 @@ struct Document {
   }
   func chooseFile() {
     let dialog = NSOpenPanel()
-    dialog.allowedContentTypes = [UTType(filenameExtension: "ron") ?? .data]
-    if dialog.runModal() == .OK, let url = dialog.url { open(url) }
+    dialog.allowedContentTypes = ["ron", "world"].compactMap { UTType(filenameExtension: $0) }
+    guard dialog.runModal() == .OK, let url = dialog.url else { return }
+    if url.pathExtension.lowercased() == "world" {
+      monitor.pause(self)
+      worlds.open(url)
+      inWorlds = true
+    } else {
+      open(url)
+    }
   }
   func save() {
     let dialog = NSSavePanel()

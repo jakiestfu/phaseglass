@@ -1,6 +1,8 @@
 //! Build the local download page or GitHub Pages site from the same registries as the Mac lab.
 #[path = "../src/labs.rs"]
 mod labs;
+#[path = "../src/links.rs"]
+mod links;
 
 use serde_json::json;
 use std::{
@@ -57,26 +59,26 @@ fn catalog(keys_only: bool) -> serde_json::Value {
         "stages": studies::line::STAGES, "linked": linked, "measurements": measurements,
         "materials": optics::GLASSES.iter().map(|g| &g.name).collect::<Vec<_>>()
     });
+    let mut routes = links::destinations();
     let mut names = std::collections::HashSet::new();
     for (group, kind) in PREVIEWS {
         for item in data[group].as_array_mut().unwrap() {
             let key = item["key"]
                 .as_str()
                 .unwrap_or_else(|| item["name"].as_str().unwrap());
-            let slug = key
-                .split(|c: char| !c.is_ascii_alphanumeric())
-                .filter(|word| !word.is_empty())
-                .collect::<Vec<_>>()
-                .join("-")
-                .to_ascii_lowercase();
+            let slug = links::slug(key);
             let filename = format!("{kind}-{slug}.webp");
             assert!(
                 !slug.is_empty() && names.insert(filename.clone()),
                 "Ambiguous preview for {key}"
             );
+            let link = links::url(kind, key);
+            assert!(routes.remove(&link).is_some(), "Unknown app link: {link}");
+            item["appURL"] = json!(link);
             item["preview"] = json!(filename);
         }
     }
+    assert!(routes.is_empty(), "Missing website entries for app links");
     data
 }
 
@@ -231,6 +233,23 @@ fn reel_item(data: &serde_json::Value, shot: &serde_json::Value) -> (&'static st
 }
 
 #[test]
+fn app_links_only_select_known_destinations() {
+    let links = links::destinations();
+    assert_eq!(links["phaseglass://open/study/nebula"].id, "nebula");
+    assert_eq!(
+        links["phaseglass://open/simulation/nebula"].id,
+        "world:nebula"
+    );
+    assert_eq!(
+        links["phaseglass://open/bench/newton-s-prism"].id,
+        "bench-Newton’s prism"
+    );
+    let stage = links["phaseglass://open/stage/rf-linac"].stage.unwrap();
+    assert_eq!(studies::line::STAGES[stage].name, "RF linac");
+    assert!(!links.contains_key("phaseglass://open/study/nebula?file=example.ron"));
+}
+
+#[test]
 fn reel_resolves_shared_keys() {
     let data = json!({"studies":[{"key":"nebula"}], "simulations":[{"key":"nebula"}]});
     assert_eq!(
@@ -241,29 +260,6 @@ fn reel_resolves_shared_keys() {
         reel_item(&data, &json!({"key":"nebula","kind":"study"})),
         ("studies", 0)
     );
-}
-
-fn package_sizes() -> String {
-    let archive = Path::new("site/Phaseglass.zip");
-    if !archive.exists() {
-        // The standalone site preview can be built before the first Mac package.
-        return String::new();
-    }
-    let sizes = Command::new("python3")
-        .arg("scripts/package-size.py")
-        .arg(archive)
-        .arg(env!("CARGO_PKG_VERSION"))
-        .output()
-        .expect("Python 3 is required to read the app archive");
-    assert!(
-        sizes.status.success(),
-        "{}",
-        String::from_utf8_lossy(&sizes.stderr)
-    );
-    format!(
-        "<span class=\"sizes\">{}</span>",
-        String::from_utf8(sizes.stdout).unwrap().trim()
-    )
 }
 
 fn main() {
@@ -347,7 +343,6 @@ fn main() {
         .replace("{{base}}", "https://jakiestfu.github.io/phaseglass/")
         .replace("{{description}}", &description)
         .replace("{{architecture}}", architecture)
-        .replace("{{sizes}}", &package_sizes())
         .replace("{{version}}", env!("CARGO_PKG_VERSION"))
         .replace("{{total}}", &count.to_string());
     // Inline the artwork so the page works directly from disk.

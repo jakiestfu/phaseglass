@@ -24,7 +24,32 @@ import SwiftUI
       precondition(find("photon rings").first?.live == true)
       precondition(index.byID["world:nebula"]?.live == true && index.byID["nebula"]?.live == false)
       precondition(SearchTerms.normalize("CO₂") == "co2")
+      func capture(_ label: String) async {
+        guard CommandLine.arguments.contains("--home") else { return }
+        try? await Task.sleep(for: .milliseconds(400))
+        print("window", window.windowNumber, label)
+        fflush(stdout)
+        try? await Task.sleep(for: .milliseconds(450))
+      }
+      let links = LabCatalog.links
+      precondition(links.count == count + studio.catalog.stages.count)
+      precondition(links.values.allSatisfy { index.byID[$0.id] != nil })
+      precondition(links["phaseglass://open/simulation/nebula"]?.id == "world:nebula")
+      precondition(links["phaseglass://open/study/nebula"]?.id == "nebula")
+      precondition(links["phaseglass://open/bench/newton-s-prism"]?.id == "bench-Newton’s prism")
+      precondition(links["phaseglass://open/study/nebula?file=x"] == nil)
+      if CommandLine.arguments.contains("--home") {
+        precondition(studio.atHome)
+        await capture("home")
+      }
       window.setContentSize(NSSize(width: 960, height: 620))
+      await capture("small")
+      if studio.atHome { await check("home") }
+      studio.openLink(URL(string: "phaseglass://open/stage/rf-linac")!)
+      precondition(!studio.atHome && studio.document.setup?.line?.stage == 1)
+      studio.showHome()
+      studio.resume()
+      precondition(!studio.atHome && studio.document.setup?.line?.stage == 1)
       func check(_ label: String) async {
         try? await Task.sleep(for: .milliseconds(450))
         let visible = window.attachedSheet ?? window
@@ -42,7 +67,27 @@ import SwiftUI
         if visible == window {
           let table = findView(content, NSTableView.self) { $0.frame.width < 345 }
           precondition(table != nil)
-          if label == "search" {
+          if label == "home", let table {
+            // Exercise the actual disclosure hit area, away from its chevron.
+            func clickFirstRow() async {
+              let row = table.rect(ofRow: 0)
+              let point = table.convert(NSPoint(x: row.midX, y: row.midY), to: nil)
+              for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                let event = NSEvent.mouseEvent(with: kind, location: point,
+                  modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                  windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                  pressure: 1)!
+                NSApp.postEvent(event, atStart: false)
+              }
+              try? await Task.sleep(for: .milliseconds(300))
+            }
+            precondition(table.numberOfRows == index.topics.count)
+            await clickFirstRow()
+            precondition(table.numberOfRows == index.topics.count + studio.catalog.experiments.count,
+              "The topic row must expand on click")
+            await clickFirstRow()
+            precondition(studio.atHome && table.numberOfRows == index.topics.count)
+          } else if label == "search" {
             precondition(table?.numberOfRows == find("spectrometer").count + 1)
           } else {
             precondition((table?.selectedRow ?? -1) >= 0,
@@ -52,21 +97,25 @@ import SwiftUI
       }
       studio.load(0)
       await check("bench")
+      await capture("sidebar")
       studio.searching = true
       await check("focus")
       studio.query.text = "spectrometer"
       await check("search")
       precondition(!studio.searching)
       let entry = index.byID["nebula"]!
-      studio.openExperiment(entry)
+      studio.openLink(URL(string: "phaseglass://open/study/nebula")!)
       await check("study")
       precondition(studio.labKey == entry.id)
       var edited = studio.document.setup!
       edited.mode = 1
       studio.adjust(edited)
       let pastCount = studio.past.count
-      studio.openExperiment(index.byID["world:nebula"]!)
+      studio.openLink(URL(string: "phaseglass://open/simulation/nebula")!)
       await check("live")
+      await capture("live")
+      studio.showHome()
+      studio.resume()
       precondition(studio.inWorlds && studio.worlds.lab.id == "nebula")
       studio.worlds.gallery = true
       await check("gallery")

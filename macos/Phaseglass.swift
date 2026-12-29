@@ -70,6 +70,7 @@ struct PhaseglassApp: App {
     .defaultSize(width: 1370, height: 850)
     .commands {
       CommandGroup(replacing: .newItem) {
+        Button("Home") { studio.showHome() }.keyboardShortcut("1")
         Button(studio.inWorlds ? "Back to Lab" : "Simulations…") {
           studio.monitor.pause(studio)
           studio.inWorlds.toggle()
@@ -81,26 +82,27 @@ struct PhaseglassApp: App {
         if !studio.inWorlds {
           Button("New Bench") { studio.clear() }.keyboardShortcut("n")
           Button("Open…") { studio.chooseFile() }.keyboardShortcut("o")
-          Button("Save As…") { studio.save() }.keyboardShortcut("s")
+          Button("Save As…") { studio.save() }.keyboardShortcut("s").disabled(studio.atHome)
           Divider()
           Button("Systems…") {
+            studio.atHome = false
             studio.monitor.pause(studio)
             studio.panel = .network
           }.keyboardShortcut("g")
           Button("Time Machine…") {
             studio.monitor.pause(studio)
             studio.panel = .timeline
-          }.keyboardShortcut("k").disabled(studio.study == nil)
+          }.keyboardShortcut("k").disabled(studio.atHome || studio.study == nil)
           Button("Projects…") { studio.projects() }.keyboardShortcut("j")
           Button("Explore Parameters…") { studio.explore() }.keyboardShortcut("e").disabled(
-            studio.study == nil)
+            studio.atHome || studio.study == nil)
         } else {
           Button("Open Simulation…") { studio.worlds.open() }.keyboardShortcut("o")
           Button("Save Simulation As…") { studio.worlds.save() }.keyboardShortcut("s")
         }
       }
       CommandGroup(replacing: .undoRedo) {
-        if !studio.inWorlds {
+        if !studio.inWorlds && !studio.atHome {
           Button("Undo") { studio.undo() }.keyboardShortcut("z").disabled(studio.past.isEmpty)
           Button("Redo") { studio.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
             .disabled(studio.future.isEmpty)
@@ -118,14 +120,14 @@ struct PhaseglassApp: App {
         ) {
           studio.presenting.toggle()
         }.keyboardShortcut("p", modifiers: [.command, .shift]).disabled(
-          !studio.inWorlds && studio.study == nil)
+          studio.atHome || (!studio.inWorlds && studio.study == nil))
         if studio.inWorlds {
           Button("Play or Pause") { studio.worlds.running.toggle() }.keyboardShortcut(
             .space, modifiers: [])
         }
         Button("Switch Rendering Mode") { studio.technical.toggle() }.keyboardShortcut(
           "t", modifiers: [.command, .shift])
-        if !studio.inWorlds {
+        if !studio.inWorlds && !studio.atHome {
           Button("Zoom In") { studio.changeZoom(1.2) }.keyboardShortcut("+")
           Button("Zoom Out") { studio.changeZoom(1 / 1.2) }.keyboardShortcut("-")
           Button("Fit Bench") { studio.fit() }.keyboardShortcut("0")
@@ -180,20 +182,13 @@ private struct Workspace: View {
   var body: some View {
     let _ = FrameBenchmark.shared.mark("workspace update")
     NavigationSplitView(columnVisibility: $columns) {
-      Group {
+      VStack(spacing: 0) {
         if libraryReady {
-          LabBrowser(s: s, query: s.query, labKey: s.labKey, live: s.inWorlds,
+          LabBrowser(s: s, query: s.query, labKey: s.labKey, home: s.atHome, live: s.inWorlds,
             presenting: s.presenting, searching: s.searching)
         } else { Color.clear }
-      }
-        .onChange(of: mounted != nil || s.isWave || s.study != nil || s.inWorlds, initial: true) {
-          _, ready in
-          // Mount only once, after the first bench exposure. Keep the list
-          // mounted across later switches so filters and scroll position survive.
-          if ready && !libraryReady { libraryReady = true }
-        }
-        .navigationSplitViewColumnWidth(min: 218, ideal: 240, max: 340)
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        if !s.atHome {
+          Divider().padding(.horizontal, 12)
           if s.inWorlds {
             HStack {
               Button("Back to Lab", systemImage: "chevron.left") { s.inWorlds = false }
@@ -218,9 +213,18 @@ private struct Workspace: View {
             }
           }
         }
+      }
+      .onChange(of: s.atHome || mounted != nil || s.isWave || s.study != nil || s.inWorlds, initial: true) {
+        _, ready in
+        // Keep the list mounted across switches so filters and scroll position survive.
+        if ready && !libraryReady { libraryReady = true }
+      }
+      .navigationSplitViewColumnWidth(min: 242, ideal: 260, max: 340)
     } detail: {
       ZStack {
-        if s.inWorlds {
+        if s.atHome {
+          LabHome(s: s)
+        } else if s.inWorlds {
           WorldWorkspace(player: s.worlds, columns: columns)
         } else if let study = s.study, let setup = s.document.setup {
           StudyPane(
@@ -240,7 +244,7 @@ private struct Workspace: View {
         }
       }
       .overlay(alignment: .bottomLeading) {
-        if !s.presenting {
+        if !s.atHome && !s.presenting {
           FrameRate()
             .environment(\.colorScheme, s.inWorlds ? .dark : scheme)
             .padding([.leading, .bottom], FrameRate.inset)
@@ -249,7 +253,10 @@ private struct Workspace: View {
       }
       .toolbar(removing: .sidebarToggle)
       .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-      .inspector(isPresented: $s.inspector) {
+      .inspector(isPresented: Binding(
+        get: { !s.atHome && s.inspector },
+        set: { if !s.atHome { s.inspector = $0 } })
+      ) {
         Group {
           if s.inWorlds {
             WorldInspector(p: s.worlds)
@@ -279,6 +286,9 @@ private struct Workspace: View {
       case .explore(let record): ExplorerSheet(record).environmentObject(s)
       }
     }
+    .onChange(of: s.atHome) { _, home in
+      if home { columns = .all }
+    }
     .onChange(of: s.inWorlds) { _, _ in
       if s.presenting { s.presenting = false }
       if columns != .all { columns = .all }
@@ -299,15 +309,17 @@ private struct Workspace: View {
       }
     }
     .onExitCommand {
-      if s.presenting { s.presenting = false } else if !s.inWorlds { s.select(nil) }
+      if s.presenting { s.presenting = false } else if !s.inWorlds && !s.atHome { s.select(nil) }
     }
     .onOpenURL {
       if $0.isFileURL {
         s.inWorlds = false
         s.open($0)
+      } else {
+        s.openLink($0)
       }
     }
-    .onDeleteCommand { if !s.inWorlds { s.delete() } }
+    .onDeleteCommand { if !s.inWorlds && !s.atHome { s.delete() } }
     .alert(
       "Phaseglass",
       isPresented: Binding(get: { s.errorMessage != nil }, set: { _ in s.errorMessage = nil })

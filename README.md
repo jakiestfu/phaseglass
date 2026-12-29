@@ -29,6 +29,8 @@ Explore **245 experiments across 12 topics** on Mac, from quantum physics to the
 <details>
 <summary>Finding and navigating experiments</summary>
 
+On Mac, start on **Home** to try a featured experiment, open a file or return to a recent experiment. Press **⌘1** to go Home and **Resume** to return to the current workspace. Choose **Open in Phaseglass** in a [catalog preview](https://jakiestfu.github.io/phaseglass/#catalog) to launch that experiment in the installed app (0.2.2 or later).
+
 Press **⌘F** on Mac or **Ctrl+F** on Windows and Linux to search by name, topic, control or viewing mode. Press **Return** to open the first match.
 
 On Mac, **⌘L** switches between the lab and live simulations. In Simulations, **Space** pauses playback, **⇧⌘T** switches between Luminous and Technical, and **⇧⌘P** hides the interface. Press **Esc** to bring it back.
@@ -91,7 +93,7 @@ Run `cargo run --locked -- --previews` with one of these options on Mac. Set `PH
 | --- | --- |
 | `--phases` | Native workflows and field solver comparison |
 | `--workspace-layout` | Shared FPS readout and compact controls |
-| `--library` | Catalog search, sidebar navigation and switching between workspaces |
+| `--library` | Catalog search, app links and workspace switching. Add `--home` to test Home and sidebar disclosures |
 | `--layout` | Sidebar, canvas and presentation layouts |
 | `--worlds --interaction` | Gestures, rewind, gallery and export |
 | `--retina` | Retina sizes and comparisons with Rust for Kerr and Schwarzschild views |

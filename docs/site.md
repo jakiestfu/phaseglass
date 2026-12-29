@@ -4,7 +4,7 @@ Run these commands from the project root on a Mac with Metal, the app build tool
 
 Run `scripts/package-mac.sh` to generate `site/index.html` and `site/Phaseglass.zip`. Open the HTML directly to preview it. The page embeds the silent video, its first frame, the artwork, styles, scripts and catalog. Keep the ZIP beside the page for downloads. The local build is ad hoc signed. For public distribution, use a Developer ID signed and notarized archive.
 
-The package script keeps the original Cargo executable for profiling and strips local symbols from the copy it signs. Both download sections show decimal MB calculated from the ZIP. The download is the full archive length. The installed size sums the uncompressed files under `Phaseglass.app/`. A standalone page preview without a ZIP omits both sizes. Repackage after a version change.
+The package script keeps the original Cargo executable for profiling and strips local symbols from the copy it signs. The packaging command reports the download and installed sizes in the terminal. Repackage after a version change.
 
 For page edits, run `cargo run --release --locked --example homepage`. The [generator](../examples/homepage.rs) reads the simulation, study, bench, material and accelerator registries and runs the study presets to collect their measurements. Edit the [template](../site/page.html.in) for the layout, playback controls, walkthrough copy and tools that span experiments.
 
@@ -28,15 +28,21 @@ Select any timeline segment to pause on a scene. Select its name for the experim
 
 The video pipeline renders one 960 × 480 WebP per simulation, study, optical bench and accelerator stage. Run `scripts/render-hero.py --previews-only` to refresh the stills without encoding the movie. A normal reel render or `--publish` also refreshes them. The quick `--sheet` and local `--movie-only` paths skip this step.
 
-New experiments join automatically through the catalog. The offline build generates missing previews and embeds every image for use without a server. Pages requests just the image for the open dialog. Its build checks every file and fails on missing or truncated assets, so commit [the previews](../site/media/previews/) with catalog changes.
+New experiments join automatically through the catalog. The offline build generates missing previews and embeds every image for use without a server. Pages waits for a dialog to open, then loads the selected preview and preloads its two neighbors. Its build checks every file and fails on missing or truncated assets, so commit [the previews](../site/media/previews/) with catalog changes.
 
 [previews.json](../site/previews.json) contains optional framing adjustments keyed by filename without the extension. Simulations advance 24 ticks by default. Use the same camera, exposure, warmup and control options as the reel. Single frames sample the midpoint of each range. For example, `simulation-astro-roche` captures a close pass. The empty scene shows an example with two jets. Accelerator previews use the normalized `station` along the beamline. These settings affect the stills only.
+
+## Opening experiments on Mac
+
+**Open in Phaseglass** uses `phaseglass://open/<kind>/<slug>`. The packaged Mac app registers the scheme. The [shared catalog](../src/links.rs) allows only known simulations, guided studies, benches and accelerator stages. The URL selects the experiment, leaving preview-only camera and timing overrides on the website.
+
+To test locally, run `scripts/package-mac.sh`, then `open -a "$PWD/target/release/Phaseglass.app" 'phaseglass://open/simulation/gr-kerr'`. Try `phaseglass://open/study/nebula` and `phaseglass://open/simulation/nebula` to check independent namespaces. A plain `cargo run` does not register the scheme.
 
 ## Publishing
 
 The [publish workflow](../.github/workflows/publish.yml) runs on pushes to main and can be started from Actions. It tests the workspace, builds the Apple silicon app on macOS 26 and verifies the signature inside the ZIP. The build uses ad hoc signing and has no Apple notarization.
 
-To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip` and its SHA-256 checksum. On later pushes with the same version, it reuses the published ZIP to keep both size labels accurate. The deployment waits until the latest release contains the matching download.
+To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip` and its SHA-256 checksum. On later pushes with the same version, it preserves the existing release. The deployment waits until the latest release contains the matching download.
 
 Pages serves `target/pages/index.html` and a separate MP4. All download buttons use [the latest release asset](https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip). To preview this build, run `cargo run --release --locked --example homepage -- --pages`.
 

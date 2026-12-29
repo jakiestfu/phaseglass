@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// Search metadata stays separate from renderer and solver state. Study and
 /// simulation keys have independent namespaces (both contain "nebula").
@@ -156,7 +156,39 @@ struct ExperimentIndex {
     if let setup = document.setup { return setup.study }
     return document.lab.map { "bench-" + catalog.experiments[$0].name }
   }
+  func openLink(_ url: URL) {
+    guard url.scheme == "phaseglass" else { return }
+    guard let route = LabCatalog.links[url.absoluteString],
+      let item = experimentIndex.byID[route.id]
+    else {
+      errorMessage = "This link doesn’t match an experiment in this version of Phaseglass."
+      return
+    }
+    if panel != nil {
+      errorMessage = "Close the open sheet before following an experiment link."
+      return
+    }
+    if item.live && item.id != "world:" + worlds.lab.id && worlds.config != worlds.lab.preset {
+      let alert = NSAlert()
+      alert.messageText = "Switch to \(item.title)?"
+      alert.informativeText = "Unsaved changes to \(worlds.lab.name) will be lost."
+      alert.addButton(withTitle: "Cancel")
+      alert.addButton(withTitle: "Switch")
+      guard alert.runModal() == .alertSecondButtonReturn else { return }
+    }
+    presenting = false
+    worlds.gallery = false
+    openExperiment(item)
+    if let stage = route.stage, catalog.stages.indices.contains(stage),
+      var setup = document.setup, setup.line?.stage != stage {
+      monitor.pause(self)
+      monitor.parameter = 0
+      setup.line?.stage = stage
+      adjust(setup)
+    }
+  }
   func openExperiment(_ item: LibraryEntry) {
+    if atHome { atHome = false }
     switch item.destination {
     case .simulation(let index):
       if !inWorlds { monitor.pause(self) }

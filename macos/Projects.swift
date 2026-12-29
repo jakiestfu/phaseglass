@@ -256,28 +256,30 @@ struct ProjectsSheet: View {
         Spacer()
         TextField("Search project", text: $query).frame(width: 155)
       }
-      HStack {
-        TextField(newProject ? "Project name" : s.title, text: $title)
-        Button(newProject ? "Create project" : "Save variant") {
-          perform {
-            if newProject {
-              try library.create(trimmed)
-              newProject = false
-            } else {
-              try library.capture(s, name: trimmed)
+      if !s.atHome || newProject {
+        HStack {
+          TextField(newProject ? "Project name" : s.title, text: $title)
+          Button(newProject ? "Create project" : "Save variant") {
+            perform {
+              if newProject {
+                try library.create(trimmed)
+                newProject = false
+              } else {
+                try library.capture(s, name: trimmed)
+              }
+              title = ""
+              query = ""
             }
-            title = ""
-            query = ""
-          }
-        }.disabled(newProject && trimmed.isEmpty)
-        if newProject {
-          Button("Cancel") {
-            newProject = false
-            title = ""
+          }.disabled(newProject && trimmed.isEmpty)
+          if newProject {
+            Button("Cancel") {
+              newProject = false
+              title = ""
+            }
           }
         }
       }
-      if let base = project.items.first(where: { $0.id == project.baseline }) {
+      if !s.atHome, let base = project.items.first(where: { $0.id == project.baseline }) {
         HStack {
           Label(base.name, systemImage: "pin.fill").lineLimit(1)
           Spacer()
@@ -299,7 +301,7 @@ struct ProjectsSheet: View {
               systemImage: "square.stack",
               description: Text(
                 query.isEmpty
-                  ? "Save the current setup, then open a copy to branch from it."
+                  ? (s.atHome ? "Open an experiment and save a variant in Projects." : "Save the current setup, then open a copy to branch from it.")
                   : "Try another name."))
           }
         }

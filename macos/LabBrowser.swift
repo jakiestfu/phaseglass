@@ -25,7 +25,7 @@ struct LabBrowser: View {
   let s: Studio
   @Bindable var query: LibraryQuery
   let labKey: String?
-  let live, presenting, searching: Bool
+  let home, live, presenting, searching: Bool
   @AppStorage("phaseglassFavorites") private var favorites = ""
   @AppStorage("worldStars") private var worldStars = ""
   @AppStorage("phaseglassHistory") private var history = ""
@@ -35,10 +35,12 @@ struct LabBrowser: View {
   @State private var revealed: String?
   @State private var worldID: String?
   @State private var scrollTarget: String?
+  @State private var picked: String?
 
   private var index: ExperimentIndex { s.experimentIndex }
   private var selection: String? {
-    live ? "world:" + (worldID ?? s.worlds.lab.id) : labKey
+    if home { return nil }
+    return live ? "world:" + (worldID ?? s.worlds.lab.id) : labKey
   }
   private var pinned: Set<String> {
     Set(
@@ -101,7 +103,8 @@ struct LabBrowser: View {
     Label {
       HStack(spacing: 5) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(item.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+          Text(item.title).foregroundStyle(Color.primary).lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
           if detail {
             Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
           }
@@ -114,10 +117,25 @@ struct LabBrowser: View {
       }
     } icon: {
       Image(systemName: item.icon).foregroundStyle(.secondary)
-    }.tag(item.id).id(item.id).help("\(item.detail) · \(item.hint)")
+    }.padding(.leading, detail ? 0 : 11)
+      .tag(item.id).id(item.id).help("\(item.detail) · \(item.hint)")
   }
   private func header(_ rows: [LibraryEntry]) -> some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 9) {
+      Button {
+        reset()
+        s.showHome()
+      } label: {
+        HStack(spacing: 8) {
+          Image(systemName: home ? "house.fill" : "house").frame(width: 18)
+          Text("Home").fontWeight(.medium)
+          Spacer()
+        }
+        .padding(.horizontal, 9).frame(height: 30)
+        .background(home ? Color.primary.opacity(0.11) : .clear, in: .rect(cornerRadius: 9))
+        .contentShape(.rect)
+      }.buttonStyle(.plain).help("Home (⌘1)")
+        .accessibilityAddTraits(home ? .isSelected : [])
       HStack(spacing: 6) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
         TextField("Search experiments", text: $query.text).textFieldStyle(.plain).focused($focus)
@@ -162,15 +180,15 @@ struct LabBrowser: View {
             Text(shelf.rawValue).fontWeight(.medium).lineLimit(1)
             Image(systemName: "chevron.down").font(.caption2)
           }
-        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
         ForEach([Shelf.favorites, .recent], id: \.self) { scope in
           Button(scope.rawValue, systemImage: scope.icon + (shelf == scope ? ".fill" : "")) {
             choose(shelf == scope ? .all : scope)
-          }.buttonStyle(.plain).labelStyle(.iconOnly).help(scope.rawValue)
+          }.buttonStyle(.plain).labelStyle(.iconOnly).frame(width: 18, height: 22).help(scope.rawValue)
         }
       }.padding(.horizontal, 3)
-    }.padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 5)
+    }.padding(.horizontal, 12).padding(.top, 5).padding(.bottom, 6)
   }
   private var empty: some View {
     VStack(spacing: 8) {
@@ -191,31 +209,46 @@ struct LabBrowser: View {
     let flat = !query.text.isEmpty || shelf == .recent || shelf == .favorites || topics.count == 1
     VStack(spacing: 0) {
       header(rows)
+      Divider().padding(.horizontal, 12)
       ScrollViewReader { proxy in
         List(
           selection: Binding<String?>(
             get: { selection },
-            set: { if let key = $0, let entry = index.byID[key] { open(entry) } })
+            set: { key in
+              guard let key, key != selection, let entry = index.byID[key] else { return }
+              picked = key
+              open(entry)
+            })
         ) {
           if flat && !rows.isEmpty {
-            Section("\(rows.count) \(rows.count == 1 ? "result" : "results")") {
-              ForEach(rows) { item in row(item, stars.contains(item.id), detail: true) }
-            }
+            Text("\(rows.count) \(rows.count == 1 ? "result" : "results")")
+              .font(.caption).foregroundStyle(.secondary).selectionDisabled()
+            ForEach(rows) { item in row(item, stars.contains(item.id), detail: true) }
           } else {
             ForEach(topics, id: \.self) { topic in
               let section = groups[topic] ?? []
-              Section(isExpanded: expansion(topic)) {
+              let shown = expansion(topic)
+              Button {
+                shown.wrappedValue.toggle()
+              } label: {
+                HStack(spacing: 7) {
+                  Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary).frame(width: 11)
+                    .rotationEffect(.degrees(shown.wrappedValue ? 90 : 0))
+                  Text(topic).fontWeight(.medium).foregroundStyle(Color.primary).lineLimit(1)
+                  Spacer(minLength: 0)
+                  Text("\(section.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }.padding(.trailing, 5).frame(minHeight: 27).contentShape(.rect)
+              }.buttonStyle(.plain).selectionDisabled()
+                .accessibilityValue(shown.wrappedValue ? "Expanded" : "Collapsed")
+              if shown.wrappedValue {
                 ForEach(section) { item in row(item, stars.contains(item.id), detail: false) }
-              } header: {
-                HStack {
-                  Text(topic)
-                  Spacer(minLength: 4)
-                  Text("\(section.count)").monospacedDigit().foregroundStyle(.tertiary)
-                }.contentShape(.rect).onTapGesture { expansion(topic).wrappedValue.toggle() }
               }
             }
           }
-        }.listStyle(.sidebar).clipped()
+        }.listStyle(.sidebar)
+          .contentMargins(.vertical, 5, for: .scrollContent)
+          .clipped()
           .contextMenu(forSelectionType: String.self) { keys in
             if let key = keys.first, let item = index.byID[key] {
               let saved = stars.contains(key)
@@ -229,9 +262,13 @@ struct LabBrowser: View {
           .onChange(of: selection, initial: true) { _, id in
             guard let id, let item = index.byID[id], !presenting else { return }
             remember(id)
-            revealed = item.topic
-            if !rows.contains(where: { $0.id == id }) { reset() }
-            scrollTarget = id
+            // Keep the clicked row under the pointer. Reveal outside selections such as links.
+            defer { picked = nil }
+            if picked != id {
+              revealed = item.topic
+              if !rows.contains(where: { $0.id == id }) { reset() }
+              scrollTarget = id
+            }
           }
           .onChange(of: query.text) { _, query in
             if query.isEmpty, let selection { revealed = index.byID[selection]?.topic }
@@ -249,7 +286,7 @@ struct LabBrowser: View {
             guard let id = scrollTarget, !presenting else { return }
             await Task.yield()
             if !Task.isCancelled {
-              proxy.scrollTo(id)
+              proxy.scrollTo(id, anchor: query.text.isEmpty && id == selection ? .center : nil)
               scrollTarget = nil
             }
           }
@@ -257,6 +294,12 @@ struct LabBrowser: View {
     }
     .onReceive(s.worlds.$lab) { lab in
       if worldID != lab.id { worldID = lab.id }
+    }
+    .onChange(of: home) { _, active in
+      if active {
+        revealed = nil
+        scrollTarget = nil
+      }
     }
     .onChange(of: searching, initial: true) { _, active in
       if active {

@@ -29,6 +29,11 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>local.phaseglass.experiment</string>
+<key>CFBundleURLSchemes</key><array><string>phaseglass</string></array>
+<key>CFBundleTypeRole</key><string>Viewer</string>
+</dict></array>
 <key>CFBundleDocumentTypes</key><array><dict>
 <key>CFBundleTypeName</key><string>Optical bench</string>
 <key>CFBundleTypeExtensions</key><array><string>ron</string></array>
@@ -37,6 +42,10 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></array>
 </dict></plist>
 PLIST
+# Keep Home instant and offline without shipping the full website catalog.
+for image in bench-newton-s-prism simulation-gr-kerr study-dendrite; do
+  cp "site/media/previews/$image.webp" "$app/Contents/Resources/"
+done
 # AppKit displays this resource in the standard About panel.
 printf '{\\rtf1\\ansi\\qc\\fs26 %s}' "$(paste -sd ' ' assets/description.txt)" > "$app/Contents/Resources/Credits.rtf"
 mkdir -p "$out/Phaseglass.iconset"

@@ -1,5 +1,7 @@
 mod labs;
 #[cfg(all(target_os = "macos", not(feature = "portable")))]
+mod links;
+#[cfg(all(target_os = "macos", not(feature = "portable")))]
 mod native;
 #[cfg(any(not(target_os = "macos"), feature = "portable"))]
 mod portable;

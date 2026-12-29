@@ -38,21 +38,8 @@ jobs:
           version=$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/check/Phaseglass.app/Contents/Info.plist")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-      - name: Match the page to the archive visitors will download
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Site-only pushes preserve the original release, even if the
-          # runner's compiler or compression settings have since changed.
-          if gh release view "$TAG" >/dev/null; then
-            gh release download "$TAG" --pattern Phaseglass.zip --dir site --clobber
-            cargo run --release --locked --example homepage -- --pages
-          fi
-          version=${TAG#v}
           grep -Fq "Version $version " target/pages/index.html
-          sizes=$(python3 scripts/package-size.py site/Phaseglass.zip "$version")
-          test "$(grep -Fc "$sizes" target/pages/index.html)" = 2
+          grep -Fq 'phaseglass://open/' target/pages/index.html
           test -s target/pages/hero.mp4
           grep -Fq 'releases/latest/download/Phaseglass.zip' target/pages/index.html
           cd site

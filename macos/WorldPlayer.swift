@@ -164,8 +164,9 @@ struct WorldFrame: Decodable {
   }
   func open() {
     let panel = NSOpenPanel()
-    if panel.runModal() == .OK { opening = panel.url }
+    if panel.runModal() == .OK, let url = panel.url { open(url) }
   }
+  func open(_ url: URL) { opening = url }
   func export(_ technical: Bool) {
     let panel = NSSavePanel()
     panel.nameFieldStringValue = lab.name + ".png"
