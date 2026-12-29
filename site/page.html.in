@@ -91,8 +91,9 @@ h2 { font-size: clamp(54px, 6.3vw, 104px); line-height: 1.04; font-weight: 600; 
 .switch button:hover { color: #fff; background: #ffffff0d }
 .switch button[aria-pressed=true] { color: #fff; background: #29292f }
 #screen { display: block; width: min(100%, 1080px); aspect-ratio: 1.612; margin: auto; object-fit: contain; filter: drop-shadow(0 22px 36px #0008) }
-figcaption { max-width: 630px; margin: 38px auto 0; line-height: 1.5; font-size: 18px; letter-spacing: -.017em; color: #bdbdc5; text-wrap: balance }
-figcaption strong { color: white }
+#walkthrough { margin: 32px auto 20px }
+figcaption { max-width: 660px; min-height: 3lh; margin: 0 auto 32px; line-height: 1.5; font-size: 18px; letter-spacing: -.017em; color: #bdbdc5; text-wrap: balance }
+figcaption strong { display: block; color: white; font-weight: 600 }
 #catalog { max-width: 1560px; margin: auto; min-height: 100svh }
 #catalog .lead { margin-inline: 0 }
 .browse { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-top: 55px; padding-bottom: 22px; border-bottom: 1px solid var(--line) }
@@ -176,8 +177,9 @@ footer a:hover { color: white }
   .switch { margin: 28px auto 22px; gap: 4px }
   .switch button, #filters button { font-size: 14px; padding: 7px 10px }
   #lab .wrap { width: 95% }
-  #lab p, figcaption { width: 93% }
-  figcaption { font-size: 16px; margin-top: 24px }
+  #walkthrough { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 390px; margin: 24px auto 18px }
+  #walkthrough button { min-height: 40px }
+  figcaption { width: 93%; font-size: 16px; margin-bottom: 20px; min-height: 5lh }
   .browse { margin-top: 35px }
   .groups { columns: 1 }
   .family { padding-bottom: 25px }
@@ -242,17 +244,29 @@ footer a:hover { color: white }
 <section id="lab" class="section">
   <div class="wrap">
     <h2>Inside the lab.</h2>
-    <p class="lead">Start with a question. Move a lens, change a voltage, or draw a new path for heat to follow.</p>
-    <div class="switch flex" id="walkthrough" role="group" aria-label="Lab screenshots">
-      <button data-caption="Rotate one prism until the two spectra cross. Move the detectors to measure the power in each beam." data-title="Twin rainbows" aria-pressed="true">Optical bench</button>
-      <button data-caption="Draw a path across a metal plate, then scrub through time to see where the heat goes." data-title="Paint with heat">Guided studies</button>
-      <button data-caption="Shift the radio-frequency phase. Follow the electron bunch through the compressor and measure how the laser pulse changes." data-title="Seeded free-electron laser">Accelerator</button>
-      <button data-caption="Connect the voltage and phase of a radio-frequency cavity to the accelerator. Change the arrival time and both instruments respond." data-title="Systems">Connect</button>
-      <button data-caption="Record edits to the accretion disk, branch the timeline, and play both versions side by side. Save the result as a movie." data-title="Time Machine">Playback</button>
+    <div class="switch flex" id="walkthrough" role="group" aria-label="Lab features">
+      <button aria-pressed="true" data-title="Follow one idea across the lab."
+        data-caption="Search for interference to see how waves reinforce or cancel each other in light, sound and quantum systems."
+        data-alt="The simulation gallery with previews of light paths, plasmas and interacting galaxies">Explore</button>
+      <button data-title="Draw directly on the simulation."
+        data-caption="Shape a heat source, sketch a barrier or arrange optical components on a blank bench."
+        data-alt="A heat source drawn across a plate, with a temperature profile beneath it" data-src="{{image docs/paint.png}}">Build</button>
+      <button data-title="Follow cause and effect across experiments."
+        data-caption="Feed a measurement from one experiment into another and watch the whole system respond."
+        data-alt="A connection from a radio-frequency cavity to an accelerator in the Systems editor" data-src="{{image docs/systems.png}}">Connect</button>
+      <button data-title="Look for patterns across many runs."
+        data-caption="Vary two inputs at once, map the results and inspect any point to see the experiment behind it."
+        data-alt="A map of calculated results for different combinations of two input values" data-src="{{image docs/explore.png}}">Measure</button>
+      <button data-title="Isolate the effect of a single change."
+        data-caption="Pin a reference, adjust the experiment and slide the divider to see where the two results diverge."
+        data-alt="A split view of electric fields before and after reversing one charge" data-src="{{image docs/compare.png}}">Compare</button>
+      <button data-title="Try a different sequence of events."
+        data-caption="Return to an earlier moment, record a new path and play both versions side by side or export a movie."
+        data-alt="An accretion disk and its recorded timeline in Time Machine" data-src="{{image docs/timeline.png}}">Replay</button>
     </div>
     <figure>
-      <img id="screen" alt="Twin rainbows in Phaseglass" loading="lazy" src="{{image docs/bench.png}}">
-      <figcaption aria-live="polite"></figcaption>
+      <figcaption aria-live="polite" aria-atomic="true"></figcaption>
+      <img id="screen" alt="The simulation gallery with previews of light paths, plasmas and interacting galaxies" loading="lazy" src="{{image docs/worlds.png}}">
     </figure>
   </div>
 </section>
@@ -300,20 +314,21 @@ const data = JSON.parse($('#data').textContent);
 for (const icon of all('.icon')) icon.src = $('link[rel=icon]').href;
 $('.end .sky').src = $('.hero .sky').src;
 
-const shots = [$('#screen').src, '{{image docs/paint.png}}', '{{image docs/accelerator.png}}',
-  '{{image docs/systems.png}}', '{{image docs/timeline.png}}'];
+const screenImage = $('#screen');
+const gallery = screenImage.getAttribute('src');
 const tabs = all('#walkthrough button');
-function showShot(index) {
-  const {title, caption} = tabs[index].dataset;
-  tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', i === index));
-  $('#screen').src = shots[index];
-  $('#screen').alt = title + ' in Phaseglass';
-  $('figcaption').replaceChildren();
-  add($('figcaption'), 'strong', title + '. ');
-  $('figcaption').append(caption);
+function showShot(active) {
+  const {title, caption, alt, src} = active.dataset;
+  tabs.forEach(tab => tab.setAttribute('aria-pressed', tab === active));
+  screenImage.src = src || gallery;
+  screenImage.alt = alt;
+  const text = $('#lab figcaption');
+  text.replaceChildren();
+  add(text, 'strong', title);
+  text.append(' ' + caption);
 }
-tabs.forEach((tab, i) => tab.onclick = () => showShot(i));
-showShot(0);
+tabs.forEach(tab => tab.onclick = () => showShot(tab));
+showShot(tabs[0]);
 
 // These Mac workflows span experiments and have no preset in the solver catalogs.
 const tools = [

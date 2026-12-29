@@ -16,21 +16,26 @@
 
 ## Inside the lab
 
-Rotate **Newton’s prism** to split white light. Try a different glass and watch where the colors land. The lab has 12 optical benches and 173 [guided studies](docs/studies.md). Mac adds 60 [live simulations](docs/worlds.md).
+Explore **245 experiments across 12 topics** on Mac, from quantum physics to the motion of galaxies. Follow one idea across the lab. Search for `interference` to see how waves reinforce or cancel each other in light, sound and quantum systems.
 
-Press **⌘F** on Mac or **Ctrl+F** on Windows and Linux to search by name, topic, control or viewing mode. Try `spectrometer` and press **Return** to open the first match.
-
-| [Paint with heat](docs/paint.png) | [Accelerator](docs/accelerator.png) |
+| [Build an experiment](docs/studies.md#scene-tools) | [Connect experiments](docs/systems.md) |
 | --- | --- |
-| ![Heat deposited along a hand-drawn path over a metal plate](docs/paint.png) | ![Seeded free-electron laser with the accelerator stages and pulse plot](docs/accelerator.png) |
-| Draw a path across a plate and scrub through time to see heat spread. | Adjust the RF phase and follow its effect on the laser pulse. |
-| **[Photon rings](docs/photon-rings.png)** | **[Tidal bridges](docs/tidal-bridges.png)** |
-| ![Light bending around a spinning black hole](docs/photon-rings.png) | ![Two galaxies pulling tidal tails from each other](docs/tidal-bridges.png) |
-| Orbit the disk and change the spin to explore gravitational lensing. | Launch a star into a galaxy encounter. Rewind and try a different angle. |
+| ![A hand-drawn heat source and its temperature profile](docs/paint.png) | ![Two models linked in the Systems editor](docs/systems.png) |
+| Draw sources and boundaries directly on the canvas, then watch how the system evolves. | Feed one model’s output into another and follow the effects through the system. |
+| **[Map the results](docs/studies.md#parameter-maps-and-projects)** | **[Compare different outcomes](docs/systems.md#record-a-variation)** |
+| ![A map of results across two input parameters](docs/explore.png) | ![A recorded experiment and its timeline in Time Machine](docs/timeline.png) |
+| Sweep two inputs across a range of values. Inspect any point on the map or export the data. | Revisit an earlier moment, take the experiment in a different direction and replay both versions side by side. |
+
+<details>
+<summary>Finding and navigating experiments</summary>
+
+Press **⌘F** on Mac or **Ctrl+F** on Windows and Linux to search by name, topic, control or viewing mode. Press **Return** to open the first match.
 
 On Mac, **⌘L** switches between the lab and live simulations. In Simulations, **Space** pauses playback, **⇧⌘T** switches between Luminous and Technical, and **⇧⌘P** hides the interface. Press **Esc** to bring it back.
 
-[Light & Matter](docs/light-matter.md) · [Try twelve experiments](docs/flagships.md) · [Physical systems](docs/physical.md) · [Connect experiments](docs/systems.md) · [Explore the double slit](docs/double-slit.md) · [Model limits and roadmap](PLANS.md)
+</details>
+
+[Guided studies](docs/studies.md) · [Live simulations](docs/worlds.md) · [Experiment highlights](docs/flagships.md) · [Light & Matter](docs/light-matter.md) · [Model limits and roadmap](PLANS.md)
 
 ## Build from source
 
@@ -42,7 +47,7 @@ cd phaseglass
 cargo run --release --locked
 ```
 
-On Linux and Windows the same command launches the portable egui app, which includes the optical benches and guided studies. To try it on macOS, add `--features portable`.
+On Linux and Windows the same command launches the portable egui app, which includes 12 optical benches and 173 guided studies. The Mac app adds 60 live simulations, Systems, parameter maps and Time Machine. To try it on macOS, add `--features portable`.
 
 ## Check performance on Mac
 
