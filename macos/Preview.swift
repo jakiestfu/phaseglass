@@ -13,6 +13,72 @@ import SwiftUI
     }
     window.setContentSize(NSSize(width: 1370, height: 850))
     window.center()
+    if CommandLine.arguments.contains("--library") {
+      let index = studio.experimentIndex
+      let count = studio.catalog.experiments.count + studio.catalog.studies.count + studio.worlds.labs.count
+      precondition(index.byID.count == count + 1)
+      func find(_ query: String) -> [LibraryEntry] { ExperimentIndex.results(index.entries, query) }
+      precondition(find("Newtons prism").first?.isBench == true)
+      precondition(find("Zeeman").first != nil && find("spectrometer").count >= 22)
+      precondition(find("  ").count == count + 1 && find("NoSuchExperiment").isEmpty)
+      precondition(find("photon rings").first?.live == true)
+      precondition(index.byID["world:nebula"]?.live == true && index.byID["nebula"]?.live == false)
+      precondition(SearchTerms.normalize("CO₂") == "co2")
+      window.setContentSize(NSSize(width: 960, height: 620))
+      func check(_ label: String) async {
+        try? await Task.sleep(for: .milliseconds(450))
+        let visible = window.attachedSheet ?? window
+        func findView<T: NSView>(_ view: NSView, _: T.Type, matching: (T) -> Bool) -> T? {
+          if let match = view as? T, matching(match) { return match }
+          for child in view.subviews {
+            if let found = findView(child, T.self, matching: matching) { return found }
+          }
+          return nil
+        }
+        let content = visible.contentView!
+        let placeholder = label == "systems" ? "Find a study" : label == "gallery" ? "Search" : "Search experiments"
+        let field = findView(content, NSTextField.self) { $0.placeholderString == placeholder }
+        precondition((field?.bounds.width ?? 0) >= 110, "Missing or clipped search field in \(label)")
+        if visible == window {
+          let table = findView(content, NSTableView.self) { $0.frame.width < 345 }
+          precondition(table != nil)
+          if label == "search" {
+            precondition(table?.numberOfRows == find("spectrometer").count + 1)
+          } else {
+            precondition((table?.selectedRow ?? -1) >= 0, "Missing selection in \(label)")
+          }
+        }
+      }
+      studio.load(0)
+      await check("bench")
+      studio.searching = true
+      await check("focus")
+      studio.search = "spectrometer"
+      await check("search")
+      precondition(!studio.searching)
+      let entry = index.byID["nebula"]!
+      studio.openExperiment(entry)
+      await check("study")
+      precondition(studio.labKey == entry.id)
+      var edited = studio.document.setup!
+      edited.mode = 1
+      studio.adjust(edited)
+      let pastCount = studio.past.count
+      studio.openExperiment(index.byID["world:nebula"]!)
+      await check("live")
+      precondition(studio.inWorlds && studio.worlds.lab.id == "nebula")
+      studio.worlds.gallery = true
+      await check("gallery")
+      studio.worlds.gallery = false
+      await check("return")
+      studio.openExperiment(entry)
+      precondition(!studio.inWorlds && studio.past.count == pastCount && studio.document.setup == edited)
+      studio.panel = .network
+      await check("systems")
+      print("Verified \(count) experiments + accelerator, \(index.topics.count) topics, \(find("spectrometer").count) spectrometer matches")
+      print(index.topics)
+      exit(0)
+    }
     if CommandLine.arguments.contains("--workspace-layout") {
       func check(_ label: String) async {
         try? await Task.sleep(for: .milliseconds(950))
@@ -314,6 +380,31 @@ import SwiftUI
           }
         }
       }
+      exit(0)
+    }
+    if CommandLine.arguments.contains("--spectra") {
+      let net = studio.network
+      func waitForChain() async -> Double {
+        for _ in 0..<300 {
+          if !net.busy { break }
+          try? await Task.sleep(for: .milliseconds(20))
+        }
+        precondition(!net.busy && net.message == nil, net.message ?? "No spectrum")
+        let sample = net.results[net.patch.nodes[1].id]!
+        precondition(sample.setup.comparison != nil && sample.setup.mode == 2)
+        let sensor = net.results[net.patch.nodes[2].id]!
+        precondition(sensor.setup.incident == sample.frame.spectrum && sensor.setup.incident != nil)
+        return sensor.frame.outputs.first { $0.title == "Current · mA" }!.value
+      }
+      net.spectroscopy(studio.catalog)
+      let filtered = await waitForChain()
+      let data = try! JSONEncoder().encode(net.patch)
+      net.patch = try! JSONDecoder().decode(Patch.self, from: data)
+      net.patch.nodes[1].setup.values[0] = 0
+      net.solve(studio.catalog)
+      let clear = await waitForChain()
+      precondition(clear > filtered && filtered > 0)
+      print("Gas → photodiode passed", filtered, clear)
       exit(0)
     }
     if CommandLine.arguments.contains("--phases") {

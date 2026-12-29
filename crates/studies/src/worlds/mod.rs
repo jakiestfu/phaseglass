@@ -16,6 +16,7 @@ mod space;
 #[cfg(test)]
 mod tests;
 mod wave;
+pub(crate) use wave::fft2;
 
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 pub struct Object {

@@ -1,17 +1,19 @@
 # Systems, Time Machine and field experiments
 
-The 95 guided studies run on both frontends. Systems, Time Machine, Metal display controls and sound previews are native Mac tools. Use ⌘F to find any study by name.
+The 173 guided studies run on both frontends. Systems, Time Machine, Metal display controls and sound previews are native Mac tools. Use ⌘F to find any study by name.
 
 ## Wire a cavity to a laser
 
 ![RF voltage and phase driving an accelerator](systems.png)
 
 1. Press ⌘G. The first system connects an RF cavity to the accelerator with a seeded FEL. Set **Arrival** to 2.8 µs. Watch the cavity phase and voltage change, then select the accelerator card to see the beam readings.
-2. Choose **Add → Free-electron lasers → Wavelength tuning**, or drag a study from the library button. Pick **Energy · MeV** from the accelerator’s **Output** menu. Select the new card and connect **Kinetic energy**. This card uses its own undulator settings. Only the energy crosses that wire.
+2. Choose **Add → Free-electron lasers → Wavelength tuning**, or open **Library** and search for `wavelength`. Drag a result onto the board to place it, or press **Return** to add the first match. Pick **Energy · MeV** from the accelerator’s **Output** menu. Select the new card and connect **Kinetic energy**. This card uses its own undulator settings. Only the energy crosses that wire.
 3. Move **Arrival** again. **Open study** copies the selected node’s current solution into the main workspace. Reopen Systems to edit the live connections. Try **File → Window → Heating** for a second example.
 4. Use **File → Save as** to keep the graph as JSON. **Insert system** merges another graph with new node IDs. Save before replacing your work with a template or opening another graph.
 
-Each wire sends one scalar with a matching nonempty unit label and an optional gain. Check that the quantities make physical sense together. There is no automatic unit conversion. An input accepts one wire. Integer controls round to whole values. Out-of-range values stop evaluation. The workspace recomputes in dependency order and reuses unchanged results. A cycle requires **Delay one step**. The initial value comes from the destination control. **Step** latches the previous solution for delayed wires. This is a discrete update, with no shared physical timestep. A system can contain up to 64 nodes.
+[Spectral connections](light-matter.md#connect-a-source-to-a-detector) send a wavelength distribution, including the continuum, line profiles and attenuation. Try **File → Emission → Gas → Photodiode**. Each spectrum input accepts one live source.
+
+Each scalar wire sends one value with a matching nonempty unit label and an optional gain. Check that the quantities make physical sense together. There is no automatic unit conversion. An input accepts one wire. Integer controls round to whole values. Out-of-range values stop evaluation. The workspace recomputes in dependency order and reuses unchanged results. A cycle requires **Delay one step**. The initial value comes from the destination control. **Step** latches the previous solution for delayed wires. This is a discrete update, with no shared physical timestep. A system can contain up to 64 nodes.
 
 ## Record a variation
 

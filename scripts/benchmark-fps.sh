@@ -7,7 +7,7 @@ if [ "$(uname -s)" != Darwin ]; then
 fi
 cd "$(dirname "$0")/.."
 case "${RENDERING:-luminous}" in luminous|technical) ;; *) exit 2 ;; esac
-case "${SUITE:-all}" in all|simulations|studies|benches) ;; *) exit 2 ;; esac
+case "${SUITE:-all}" in all|simulations|studies|light|benches) ;; *) exit 2 ;; esac
 case "${MEASURE:-display}" in display|render) ;; *) exit 2 ;; esac
 case "${FULLSCREEN:-0}" in 0|1) ;; *) exit 2 ;; esac
 case "${PRESENT:-0}" in 0|1) ;; *) exit 2 ;; esac

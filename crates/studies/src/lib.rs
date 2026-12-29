@@ -17,6 +17,8 @@ mod lattice;
 pub mod line;
 mod matter;
 pub mod maxwell;
+mod physical;
+pub use physical::light::Light;
 pub mod plasma;
 mod plates;
 pub mod quantum;
@@ -46,6 +48,8 @@ pub struct Study {
     pub model: &'static str,
     pub controls: &'static [Control],
     pub modes: &'static [&'static str],
+    /// Map horizontal and upward drags to the first two controls.
+    pub drag_axes: bool,
     #[serde(skip)]
     render: fn(&Setup) -> Frame,
 }
@@ -57,6 +61,10 @@ pub struct Mark {
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Setup {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub incident: Option<Light>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comparison: Option<Light>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub marks: Vec<Mark>,
     pub study: String,
@@ -75,6 +83,8 @@ pub struct Setup {
 impl Study {
     pub fn preset(&self) -> Setup {
         Setup {
+            incident: None,
+            comparison: None,
             study: self.key.into(),
             values: self.controls.iter().map(|c| c.value).collect(),
             mode: 0,
@@ -92,6 +102,11 @@ impl Setup {
             .iter()
             .find(|s| s.key == self.study)
             .ok_or("Unknown study")?;
+        if !physical::light::validate(self)
+            || (self.comparison.is_some() && !s.modes.contains(&"Spectrometer"))
+        {
+            return Err("Incompatible or invalid spectrum".into());
+        }
         if self.mode >= s.modes.len()
             || self.values.len() != s.controls.len()
             || self
@@ -172,12 +187,23 @@ impl Setup {
         if technical && s.group == "Relativity" {
             return Ok(gravity::render_style(self, true));
         }
-        Ok((s.render)(self))
+        let mut frame = (s.render)(self);
+        if s.key == "blackbody" {
+            frame.spectrum = Some(Light::thermal(self.values[0], [150., 6000.]));
+        }
+        if s.key == "stellar"
+            && let Some((_, t)) = frame.outputs.iter().find(|(k, _)| *k == "Temperature · K")
+        {
+            frame.spectrum = Some(Light::thermal(*t, [150., 6000.]));
+        }
+        Ok(frame)
     }
 }
 
 #[derive(Serialize)]
 pub struct Frame {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectrum: Option<Light>,
     #[serde(skip)]
     pub image: Image,
     pub outputs: Vec<(&'static str, f64)>,
@@ -201,6 +227,7 @@ impl Frame {
     ) -> Self {
         Self {
             image,
+            spectrum: None,
             metrics: vec![],
             outputs: vec![],
             caption: caption.into(),
@@ -277,8 +304,21 @@ macro_rules! renderer {
 }
 macro_rules! lab {
  ($key:ident,$group:literal,$name:literal,$icon:literal,$hint:literal, $model:literal,$render:path $(=> $kind:ident)?,[$($mode:literal),+],$(($n:literal,$u:literal,$a:expr,$b:expr,$v:expr,$s:expr)),+ $(,)?) => {
- Study{key:stringify!($key),group:$group,name:$name,symbol:$icon,hint:$hint,model:$model,render:renderer!($($kind)? , $render),modes:&[$($mode),+],controls:&[$(Control{name:$n,unit:$u,min:$a as f64,max:$b as f64,value:$v as f64,step:$s as f64}),+]}
+    Study {
+        key: stringify!($key), group: $group, name: $name, symbol: $icon,
+        hint: $hint, model: $model, drag_axes: false,
+        render: renderer!($($kind)? , $render),
+        modes: &[$($mode),+],
+        controls: &[$(Control {
+            name: $n, unit: $u, min: $a as f64, max: $b as f64,
+            value: $v as f64, step: $s as f64,
+        }),+],
+    }
  }
+}
+// These studies place the two canvas controls first in the inspector.
+macro_rules! interactive {
+    ($($spec:tt)*) => { Study { drag_axes: true, ..lab!($($spec)*) } }
 }
 pub static ALL: &[Study] = include!("catalog.rs");
 

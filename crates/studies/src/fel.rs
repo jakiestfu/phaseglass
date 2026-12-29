@@ -148,6 +148,15 @@ pub(crate) fn source(p: &[f64], tune: bool, mode: usize, linked: bool) -> Frame 
         .metric("Photon energy", format!("{:.3} eV", 1239.841984 / nm))
         .metric("Lorentz factor", format!("{:.2}", gamma(e)))
         .metric("Excursion", format!("{excursion:.2} µm"));
+    // Gaussian equivalent of the main sinc² lobe for the spectral port.
+    if n > 0. {
+        f.spectrum = Some(Light::single(
+            nm,
+            0.886 * nm / (2.35482 * n),
+            1.,
+            nm * (3. / n).min(0.9),
+        ));
+    }
     if !tune {
         f = f.metric("Distance", format!("{:.2} mm", l * visible * t))
     }

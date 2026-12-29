@@ -95,7 +95,7 @@ pub(super) fn catalog(out: &mut Vec<Lab>) {
         out.push(l)
     }
 }
-pub(super) fn fft2(z: &mut [V], n: usize, inverse: bool) {
+pub(crate) fn fft2(z: &mut [V], n: usize, inverse: bool) {
     for row in z.chunks_exact_mut(n) {
         fft(row, inverse)
     }

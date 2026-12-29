@@ -1,161 +1,262 @@
 import SwiftUI
 
-private struct Entry: Identifiable {
-  let id: Int
-  let key, title, group, icon, hint: String
+private enum Shelf: String, CaseIterable {
+  case all = "All experiments"
+  case benches = "Optical benches"
+  case studies = "Guided studies"
+  case simulations = "Simulations"
+  case favorites = "Favorites"
+  case recent = "Recent"
+  var icon: String {
+    switch self {
+    case .all: "square.stack"
+    case .benches: "triangle"
+    case .studies: "book"
+    case .simulations: "cube.transparent"
+    case .favorites: "star"
+    case .recent: "clock"
+    }
+  }
 }
+
 struct LabBrowser: View {
   @EnvironmentObject var s: Studio
   @AppStorage("phaseglassFavorites") private var favorites = ""
+  @AppStorage("worldStars") private var worldStars = ""
   @AppStorage("phaseglassHistory") private var history = ""
   @FocusState private var focus: Bool
-  private var selectedID: Int? { s.document.setup?.line == nil ? s.document.lab : -2 }
-  private var entries: [Entry] {
-    let c = s.catalog
-    var rows = c.experiments.enumerated().map { i, x in
-      Entry(
-        id: i, key: "bench-" + x.name, title: x.name, group: x.group, icon: x.symbol, hint: x.hint)
-    }
-    rows.append(
-      Entry(
-        id: -2, key: "accelerator", title: "Accelerator", group: "Beam physics",
-        icon: "point.3.connected.trianglepath.dotted", hint: "RF linac compressor FEL"))
-    rows += c.studies.enumerated().map { i, x in
-      Entry(
-        id: i + c.experiments.count, key: x.key, title: x.name, group: x.group, icon: x.symbol,
-        hint: x.hint)
-    }
-    return rows
+  @State private var shelf = Shelf.all
+  @State private var expanded: Set<String> = []
+  @State private var revealed: String?
+  @State private var worldID: String?
+  @State private var scrollTarget: String?
+
+  private var index: ExperimentIndex { s.experimentIndex }
+  private var selection: String? {
+    s.inWorlds ? "world:" + (worldID ?? s.worlds.lab.id) : s.labKey
   }
-  private var stars: [String] { favorites.components(separatedBy: "|").filter { !$0.isEmpty } }
-  private func remember(_ id: Int) {
-    guard !CommandLine.arguments.contains("--benchmark-fps") else { return }
-    guard !CommandLine.arguments.contains("--previews"),
-      let key = entries.first(where: { $0.id == id })?.key
+  private var pinned: Set<String> {
+    Set(
+      favorites.split(separator: "|").map(String.init)
+        + worldStars.split(separator: "|").map { "world:" + $0 })
+  }
+  private func toggle(_ entry: LibraryEntry) {
+    let key = entry.live ? String(entry.id.dropFirst("world:".count)) : entry.id
+    var keys = (entry.live ? worldStars : favorites).split(separator: "|").map(String.init)
+    if keys.contains(key) { keys.removeAll { $0 == key } } else { keys.append(key) }
+    let value = keys.joined(separator: "|")
+    if entry.live { worldStars = value } else { favorites = value }
+  }
+  private func remember(_ id: String) {
+    guard !CommandLine.arguments.contains("--benchmark-fps"),
+      !CommandLine.arguments.contains("--previews")
     else { return }
-    let previous = history.components(separatedBy: "|").filter { !$0.isEmpty && $0 != key }
-    history = ([key] + previous.prefix(7)).joined(separator: "|")
+    let recent = history.split(separator: "|").map(String.init).filter { $0 != id }
+    let next = ([id] + recent.prefix(11)).joined(separator: "|")
+    if next != history { history = next }
   }
-  private func toggle(_ row: Entry) {
-    favorites = (stars.contains(row.key) ? stars.filter { $0 != row.key } : stars + [row.key])
-      .joined(separator: "|")
+  private func items(_ stars: Set<String>) -> [LibraryEntry] {
+    switch shelf {
+    case .all: index.entries
+    case .benches: index.entries.filter(\.isBench)
+    case .studies: index.studies
+    case .simulations: index.entries.filter(\.live)
+    case .favorites: index.entries.filter { stars.contains($0.id) }
+    case .recent: history.split(separator: "|").compactMap { index.byID[String($0)] }
+    }
   }
-  private func open(_ id: Int) {
-    if id != selectedID { s.load(id) }
+  private func open(_ entry: LibraryEntry) {
     focus = false
+    s.openExperiment(entry)
+  }
+  private func reset() {
     s.search = ""
+    shelf = .all
+    focus = false
   }
-  private func row(_ entry: Entry) -> some View {
-    Label(entry.title, systemImage: entry.icon).lineLimit(1)
-      .tag(entry.id).id(entry.id)
+  private func choose(_ next: Shelf) {
+    shelf = next
+    focus = false
+    let first = items(pinned).first?.topic
+    revealed = first
   }
-  var body: some View {
-    let rows = entries
-    let query = s.search.trimmingCharacters(in: .whitespacesAndNewlines)
-    let visible = rows.filter { entry in
-      if query.isEmpty || entry.title.lowercased().hasPrefix(query.lowercased()) { return true }
-      if query.count >= 3 && entry.title.localizedCaseInsensitiveContains(query) { return true }
-      if query.caseInsensitiveCompare("FEL") == .orderedSame
-        && entry.group == "Free-electron lasers"
-      {
-        return true
+  private func expansion(_ group: String) -> Binding<Bool> {
+    Binding(
+      get: { expanded.contains(group) || revealed == group },
+      set: { show in
+        if show {
+          expanded.insert(group)
+        } else {
+          if revealed == group { revealed = nil }
+          expanded.remove(group)
+        }
+      })
+  }
+  private func row(_ item: LibraryEntry, _ saved: Bool, detail: Bool) -> some View {
+    Label {
+      HStack(spacing: 5) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(item.title).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+          if detail {
+            Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          }
+        }
+        Spacer(minLength: 0)
+        if saved {
+          Image(systemName: "star.fill").font(.caption2).foregroundStyle(.secondary)
+            .accessibilityLabel("Favorite")
+        }
       }
-      return (entry.title + " " + entry.group + " " + entry.hint).split(whereSeparator: {
-        !$0.isLetter && !$0.isNumber
-      }
-      )
-      .contains { $0.lowercased().hasPrefix(query.lowercased()) }
-    }
-    let pins = visible.filter { stars.contains($0.key) }
-    let rest = visible.filter { !stars.contains($0.key) }
-    let groups = rest.reduce(into: [String]()) { a, b in
-      if !a.contains(b.group) { a.append(b.group) }
-    }
-    let recent = history.components(separatedBy: "|").compactMap { key in
-      rows.first { $0.key == key }
-    }
-    VStack(spacing: 1) {
+    } icon: {
+      Image(systemName: item.icon).foregroundStyle(.secondary)
+    }.tag(item.id).id(item.id).help("\(item.detail) · \(item.hint)")
+  }
+  private func header(_ rows: [LibraryEntry]) -> some View {
+    VStack(spacing: 8) {
       HStack(spacing: 6) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-        TextField("Search", text: $s.search).textFieldStyle(.plain).focused($focus)
-          .onSubmit {
-            if let first = visible.first(where: {
-              $0.title.lowercased().hasPrefix(query.lowercased())
-            }
-            ) ?? pins.first ?? rest.first {
-              open(first.id)
-            }
-          }
+        TextField("Search experiments", text: $s.search).textFieldStyle(.plain).focused($focus)
+          .onSubmit { if let first = rows.first, !s.search.isEmpty { open(first) } }
           .onExitCommand {
             s.search = ""
             focus = false
           }
         if !s.search.isEmpty {
-          Button("Clear search", systemImage: "xmark.circle.fill") { s.search = "" }.buttonStyle(
-            .plain
-          ).labelStyle(.iconOnly)
-        } else {
-          Menu {
-            if let entry = rows.first(where: { $0.id == selectedID }) {
-              Button(
-                stars.contains(entry.key) ? "Unfavorite current" : "Favorite current",
-                systemImage: "star"
-              ) { toggle(entry) }
-            }
-            Section("Recently opened") {
-              ForEach(recent) { e in Button(e.title, systemImage: e.icon) { open(e.id) } }
-            }
-          } label: {
-            Image(systemName: "clock.arrow.circlepath")
-          }
-          .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(
-            "Favorites and recent experiments")
+          Button("Clear search", systemImage: "xmark.circle.fill") {
+            s.search = ""
+            focus = true
+          }.buttonStyle(.plain).labelStyle(.iconOnly)
         }
-      }.padding(.horizontal, 9).frame(height: 28).background(
-        .quaternary.opacity(0.55), in: .rect(cornerRadius: 8)
-      )
-      .padding(.horizontal, 12).padding(.bottom, 5).padding(.top, 3)
+      }
+      .padding(.horizontal, 8).frame(height: 28)
+      .background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 8))
+      HStack(spacing: 8) {
+        Menu {
+          Picker("Show", selection: Binding(get: { shelf }, set: choose)) {
+            ForEach(Shelf.allCases, id: \.self) { scope in
+              Label(scope.rawValue, systemImage: scope.icon).tag(scope)
+            }
+          }.pickerStyle(.inline)
+          if let selection, let current = index.byID[selection] {
+            Divider()
+            Button(
+              pinned.contains(selection) ? "Unfavorite current" : "Favorite current",
+              systemImage: "star"
+            ) { toggle(current) }
+          }
+          if s.search.isEmpty && shelf != .recent && shelf != .favorites && shelf != .benches {
+            Divider()
+            Button("Expand all") { expanded = Set(index.topics) }
+            Button("Collapse all") {
+              expanded.removeAll()
+              revealed = nil
+            }
+          }
+        } label: {
+          HStack(spacing: 4) {
+            Text(shelf.rawValue).fontWeight(.medium).lineLimit(1)
+            Image(systemName: "chevron.down").font(.caption2)
+          }
+        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        Spacer(minLength: 0)
+        ForEach([Shelf.favorites, .recent], id: \.self) { scope in
+          Button(scope.rawValue, systemImage: scope.icon + (shelf == scope ? ".fill" : "")) {
+            choose(shelf == scope ? .all : scope)
+          }.buttonStyle(.plain).labelStyle(.iconOnly).help(scope.rawValue)
+        }
+      }.padding(.horizontal, 3)
+    }.padding(.horizontal, 12).padding(.top, 4).padding(.bottom, 5)
+  }
+  private var empty: some View {
+    VStack(spacing: 8) {
+      let searching = !s.search.isEmpty
+      Image(systemName: searching ? "magnifyingglass" : shelf.icon).font(.title2)
+      Text(searching ? "No matches" : "No \(shelf.rawValue.lowercased())").font(.headline)
+      if !searching && shelf == .favorites {
+        Text("Control-click an experiment to add it here.").font(.callout)
+      }
+      Button("Show all experiments") { reset() }.controlSize(.small)
+    }.multilineTextAlignment(.center).foregroundStyle(.secondary).padding()
+  }
+  var body: some View {
+    let stars = pinned
+    let rows = ExperimentIndex.results(items(stars), s.search)
+    let groups = Dictionary(grouping: rows, by: \.topic)
+    let topics = index.topics.filter { groups[$0] != nil }
+    let flat = !s.search.isEmpty || shelf == .recent || shelf == .favorites || topics.count == 1
+    VStack(spacing: 0) {
+      header(rows)
       ScrollViewReader { proxy in
-        List(selection: Binding<Int?>(get: { selectedID }, set: { if let id = $0 { open(id) } })) {
-          if query.isEmpty || "Simulations".localizedCaseInsensitiveContains(query) {
-            Button("Simulations", systemImage: "cube.transparent") {
-              s.monitor.pause(s)
-              s.inWorlds = true
-            }.buttonStyle(.plain).help("Open live simulations (⌘L)")
+        List(
+          selection: Binding<String?>(
+            get: { selection },
+            set: { if let key = $0, let entry = index.byID[key] { open(entry) } })
+        ) {
+          if flat && !rows.isEmpty {
+            Section("\(rows.count) \(rows.count == 1 ? "result" : "results")") {
+              ForEach(rows) { item in row(item, stars.contains(item.id), detail: true) }
+            }
+          } else {
+            ForEach(topics, id: \.self) { topic in
+              let section = groups[topic] ?? []
+              Section(isExpanded: expansion(topic)) {
+                ForEach(section) { item in row(item, stars.contains(item.id), detail: false) }
+              } header: {
+                HStack {
+                  Text(topic)
+                  Spacer(minLength: 4)
+                  Text("\(section.count)").monospacedDigit().foregroundStyle(.tertiary)
+                }.contentShape(.rect).onTapGesture { expansion(topic).wrappedValue.toggle() }
+              }
+            }
           }
-          if !pins.isEmpty { Section("Favorites") { ForEach(pins) { entry in row(entry) } } }
-          ForEach(groups, id: \.self) { group in
-            Section(group) { ForEach(rest.filter { $0.group == group }) { entry in row(entry) } }
-          }
-        }.listStyle(.sidebar)
-          .contextMenu(forSelectionType: Int.self) { selection in
-            if let id = selection.first, let entry = rows.first(where: { $0.id == id }) {
-              let pinned = stars.contains(entry.key)
+        }.listStyle(.sidebar).clipped()
+          .contextMenu(forSelectionType: String.self) { keys in
+            if let key = keys.first, let item = index.byID[key] {
+              let saved = stars.contains(key)
               Button(
-                pinned ? "Remove from Favorites" : "Add to Favorites",
-                systemImage: pinned ? "star.slash" : "star"
-              ) { toggle(entry) }
+                saved ? "Remove from Favorites" : "Add to Favorites",
+                systemImage: saved ? "star.slash" : "star"
+              ) { toggle(item) }
             }
           }
-          .overlay {
-            if visible.isEmpty {
-              Text("No experiments found").font(.callout).foregroundStyle(.secondary)
+          .overlay { if rows.isEmpty { empty } }
+          .onChange(of: selection, initial: true) { _, id in
+            guard let id, let item = index.byID[id], !s.presenting else { return }
+            remember(id)
+            revealed = item.topic
+            if !rows.contains(where: { $0.id == id }) { reset() }
+            scrollTarget = id
+          }
+          .onChange(of: s.search) { _, query in
+            if query.isEmpty, let selection { revealed = index.byID[selection]?.topic }
+            scrollTarget = query.isEmpty ? selection : rows.first?.id
+          }
+          .onChange(of: shelf) { _, _ in
+            if shelf == .all && s.search.isEmpty, let selection {
+              revealed = index.byID[selection]?.topic
+              scrollTarget = selection
+            } else {
+              scrollTarget = rows.first?.id
             }
           }
-          .onChange(of: selectedID, initial: true) { _, id in
-            if let id {
+          .task(id: scrollTarget) {
+            guard let id = scrollTarget, !s.presenting else { return }
+            await Task.yield()
+            if !Task.isCancelled {
               proxy.scrollTo(id)
-              remember(id)
-            }
-          }
-          .onChange(of: query) { _, q in
-            if let id = q.isEmpty ? selectedID : (pins.first ?? rest.first)?.id {
-              proxy.scrollTo(id)
+              scrollTarget = nil
             }
           }
       }
-    }.onChange(of: s.searching, initial: true) { _, active in
+    }
+    .onReceive(s.worlds.$lab) { lab in
+      if worldID != lab.id { worldID = lab.id }
+    }
+    .onChange(of: s.searching, initial: true) { _, active in
       if active {
+        shelf = .all
+        s.search = ""
         focus = true
         s.searching = false
       }

@@ -2,7 +2,7 @@
 
 ## Phases I–III
 
-The [workflow guide](docs/systems.md) covers the native Systems editor, Time Machine, Metal rendering and all six physics families. The [catalog](crates/studies/src/catalog.rs) defines 95 studies alongside 12 benches. Study setups contain numerical inputs and optional drawing layers. A shared output list feeds parameter scans and native nodes. Keep renderer settings separate from solver inputs.
+The [workflow guide](docs/systems.md) covers the native Systems editor, Time Machine, Metal rendering and all six physics families. The [catalog](crates/studies/src/catalog.rs) defines 173 studies alongside 12 benches. Study setups contain numerical inputs and optional drawing layers. A shared output list feeds parameter scans and native nodes. Keep renderer settings separate from solver inputs.
 
 - **Phase I.** Native Mac systems support scalar links, explicit delays and graph insertion. Time Machine stores setup tracks, branches, synchronized comparisons and reverse playback. Rendering supports extended display highlights, adaptive exposure, bloom, frame blending, PNG stills and silent MOV export. The native smoke test is `cargo run -- --previews --phases`.
 - **Phase II.** Rust modules separate particle trajectories and electrostatic PIC, TMz finite differences and quantum statistics. The Mac field kernel must match a 110-step Rust calculation within 0.0002 absolute error before use. Keep the CPU fallback available.
@@ -24,6 +24,24 @@ Run [the frame audit](docs/performance.md) before shipping new scenes. Track fir
 
 The native Metal Kerr renderer integrates a ray per display pixel and adds subpixel samples on long paths, independent of camera motion. The Rust reference caches intersections and extra samples across sharp boundaries. Both the guided Schwarzschild scenes and Simulations use the same accretion emission model. The native debug command `cargo run -- --previews --cosmos` exports paired Luminous and Technical PNGs for inspection. Follow up with convergence tests for high-order images, radiative transfer through a disk of finite thickness and arrival-time delays for variable sources.
 
+## Phase VII
+
+The [44 physical studies](docs/physical.md) use the shared study engine on both frontends. The six modules in [physical](crates/studies/src/physical) cover classical mechanics, solids, statistical mechanics, thermodynamic systems, interfaces and grains. They use seekable calculations, scalar ports and two canvas axes. Photoelasticity is a view of the loaded plate.
+
+Follow up with convergence checks against smaller time steps for disk impacts and longer relaxation for jammed packings. A finite-element stress editor for multiple holes and crack shapes, resolved droplet coalescence and frictional rotating grains would require new solvers. Retain the current analytical cases as references.
+
+## Twelve experiments after Phase VII
+
+[Ten studies and two comparison views](docs/flagships.md) bring the catalog to 149 studies, 12 benches and 60 simulations. Both frontends share the calculations. Existing setups for Stress and strain and Double pendulum retain their parameter lists and view indices.
+
+Next validation work includes grid and time convergence for the rotating condensate, comparison of seismic arrivals with a radial Earth reference and calibrated stellar tracks. Nonlinear ferrofluid dynamics, microscopic flux pinning, multiple atmospheric scattering and scanner-specific MRI acquisition remain separate extensions.
+
+## Phase VIII · Light & Matter
+
+The [24 studies](docs/light-matter.md) bring the catalog to 173 guided studies, 12 benches and 60 simulations. The Rust [spectrum model](crates/studies/src/physical/light) keeps spectral shapes, foreground attenuation and detector integration separate from visual grading. The native Systems editor connects incident and comparison spectra. Both frontends can read saved spectral snapshots.
+
+Further work includes calibrated line lists with a common air/vacuum convention, absolute radiometry, convolution of blended features, pressure broadening and measured detector response. Add spectral adapters for component-list optical benches, full FEL pulse spectra and portable live wiring. Validate the nebular surface brightness with a volume transfer model and compare transit curves against independent references.
+
 ## Follow-up after phase VI
 
 Prioritize convergence checks for the new field solvers, then extend the native Simulations interface to the portable frontend. Keep the existing standalone experiment formats readable. Explore GPU compute for the additional Rust solvers, perspective camera paths, native-resolution field export, multi-world timelines and a typed bridge from the existing Systems graph to the simulation grid.
@@ -36,7 +54,7 @@ Prioritize convergence checks for the new field solvers, then extend the native 
 
 ## Current model
 
-- [Wave optics](docs/double-slit.md) uses a separate Rust solver for the aligned double slit. It computes far-field diffraction, interference, partially distinguishable paths and a sampled detector profile. The other 11 editable benches use geometric optics. The [95 guided studies](docs/studies.md) run separate models in `crates/studies` on both frontends.
+- [Wave optics](docs/double-slit.md) uses a separate Rust solver for the aligned double slit. It computes far-field diffraction, interference, partially distinguishable paths and a sampled detector profile. The other 11 editable benches use geometric optics. The [149 guided studies](docs/studies.md) run separate models in `crates/studies` on both frontends.
 
 - The [accelerator workspace](docs/studies.md#accelerator) links a six-stage line to five FEL studies. `crates/accelerator` owns the bunch, RF kick, first-order compression and transverse transport. `crates/studies/src/line.rs` converts the beam into scaled FEL inputs. Standalone studies and old RON files remain supported.
 - `crates/optics` owns the bench, SI quantities, component geometry, materials and RON files. Coordinates use metres with positive y downward. Positive rotation is clockwise. Add a glass to [the catalogue](materials/glass.ron) and rebuild.

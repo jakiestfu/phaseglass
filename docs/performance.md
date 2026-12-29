@@ -11,9 +11,10 @@ Run `scripts/benchmark-fps.sh` on a logged-in Mac with Metal. The script builds 
 | `MAX_OPEN_MS` | 200 | Maximum selection to first frame time, including first entry into Simulations |
 | `SECONDS_PER_CASE` | 1.5 | Measurement period after 0.4 seconds of warmup, from 0.5 to 120 seconds |
 | `SCENES` | All | Comma-separated IDs such as `studio,gr-kerr,wave-bessel,study-waist,bench-0` |
-| `SUITE` | `all` | Choose `simulations` for the live presets, `studies` for guided studies and accelerator, or `benches` for the 12 bench presets |
+| `STUDY_MODE` | 0 | Zero-based view index for the selected studies. Use 2 for the [Crossed and Chaos comparisons](flagships.md). An unsupported index fails the audit. |
+| `SUITE` | `all` | Choose `simulations` for the live presets, `light` for the 24 Light & Matter studies, `studies` for guided studies and accelerator, or `benches` for the 12 bench presets |
 | `RENDERING` | `luminous` | Set to `technical` for the other grade |
-| `PRESENT` | `0` | Set to `1` to hide sidebars and use the full window for simulation playback and movement |
+| `PRESENT` | `0` | Set to `1` to hide sidebars and use the full window for simulation playback, movement and guided study sweeps |
 | `MEASURE` | `display` | Set to `render` for a separate Metal completion test across all suites |
 
 For a repeatable five-second interaction check, run the following from the project root.

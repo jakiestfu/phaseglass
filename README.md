@@ -16,7 +16,9 @@
 
 ## Inside the lab
 
-Rotate **Newton’s prism** to split white light. Try a different glass and watch where the colors land. The lab has 12 optical benches and 95 [guided studies](docs/studies.md). On Mac, **⌘L** opens 60 [interactive simulations](docs/worlds.md).
+Rotate **Newton’s prism** to split white light. Try a different glass and watch where the colors land. The lab has 12 optical benches and 173 [guided studies](docs/studies.md). Mac adds 60 [live simulations](docs/worlds.md).
+
+Press **⌘F** on Mac or **Ctrl+F** on Windows and Linux to search by name, topic, control or viewing mode. Try `spectrometer` and press **Return** to open the first match.
 
 | [Paint with heat](docs/paint.png) | [Accelerator](docs/accelerator.png) |
 | --- | --- |
@@ -26,9 +28,9 @@ Rotate **Newton’s prism** to split white light. Try a different glass and watc
 | ![Light bending around a spinning black hole](docs/photon-rings.png) | ![Two galaxies pulling tidal tails from each other](docs/tidal-bridges.png) |
 | Orbit the disk and change the spin to explore gravitational lensing. | Launch a star into a galaxy encounter. Rewind and try a different angle. |
 
-In Simulations, **Space** pauses playback, **⇧⌘T** switches between Luminous and Technical, and **⇧⌘P** hides the interface. Press **Esc** to bring it back.
+On Mac, **⌘L** switches between the lab and live simulations. In Simulations, **Space** pauses playback, **⇧⌘T** switches between Luminous and Technical, and **⇧⌘P** hides the interface. Press **Esc** to bring it back.
 
-[Connect experiments](docs/systems.md) · [Explore the double slit](docs/double-slit.md) · [Model limits and roadmap](PLANS.md)
+[Light & Matter](docs/light-matter.md) · [Try twelve experiments](docs/flagships.md) · [Physical systems](docs/physical.md) · [Connect experiments](docs/systems.md) · [Explore the double slit](docs/double-slit.md) · [Model limits and roadmap](PLANS.md)
 
 ## Build from source
 
@@ -82,10 +84,12 @@ Run `cargo run --locked -- --previews` with one of these options on Mac. Set `PH
 | --- | --- |
 | `--phases` | Native workflows and field solver comparison |
 | `--workspace-layout` | Shared FPS readout and compact controls |
+| `--library` | Catalog search, sidebar navigation and switching between workspaces |
 | `--layout` | Sidebar, canvas and presentation layouts |
 | `--worlds --interaction` | Gestures, rewind, gallery and export |
 | `--retina` | Retina sizes and comparisons with Rust for Kerr and Schwarzschild views |
 | `--cosmos` | Luminous and Technical renders |
+| `--spectra` | Source, gas and detector connections through the native bridge |
 | `--studies` | Guided controls, playback and file round trips |
 | `--accelerator` | Accelerator linking and undo |
 | `--scenes` | Drawing, tracking, comparison and export |

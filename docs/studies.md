@@ -1,16 +1,30 @@
 # Guided studies
 
-Phaseglass includes 95 guided studies with editable parameters. The existing 12 benches remain available in the same catalog. Both frontends run the same Rust models. See [Systems and field experiments](systems.md) for plasma, Maxwell fields, quantum optics, fluids, acoustics, relativity and the Mac timeline.
+Phaseglass includes 173 guided studies with editable parameters. The existing 12 benches remain available in the same catalog. Both frontends run the same Rust models. See [Systems and field experiments](systems.md) for plasma, Maxwell fields, quantum optics, fluids, acoustics, relativity and the Mac timeline.
 
 On macOS, pick a parameter in the playback menu and press Space. Scrub with the adjacent slider or step one increment at a time. The menu also controls speed. The portable app has equivalent controls under **Experiments**. A sweep varies the selected parameter. Only an exposure or time coordinate represents physical time. The plot and image come from the same calculation.
 
 The inspector explains each approximation. Colors, line widths, projected depth, exposure and glow are for visualization. Compare the computed readouts for quantitative results. Use the **Luminous / Technical** dropdown to switch rendering modes (⇧⌘T on Mac). Rust supplies a 960 × 480 linear field and continuous stroke geometry. Metal draws paths on a 1920 × 960 surface and filters the light before reducing each bloom level. The portable app uses the CPU renderer. Save a study as RON to preserve the parameter values and display mode. The ordered values follow the controls in [the catalog](../crates/studies/src/catalog.rs). A study is distinct from a component-list bench.
 
+## Light & Matter
+
+[Explore 24 atomic, molecular, astronomical and semiconductor studies](light-matter.md). Follow the same spectrum from a glowing gas to a photodiode or compare the signatures of atoms in a stellar atmosphere.
+
+## Twelve experiments to try
+
+[Follow the visual guide](flagships.md) to explore the ten new studies and the Crossed and Chaos comparison views.
+
+## Physical systems
+
+[Explore 44 studies](physical.md) across classical mechanics, solid mechanics, statistical mechanics, thermodynamic systems, surface physics and granular physics. Drag horizontally for the first control and vertically for the second. Start with **Stress and strain** to see how a hole concentrates stress.
+
 ## Parameter maps and projects
 
 ![RF phase and compression map with a live seeded FEL preview](explore.png)
 
-On macOS, press **⌘F** to find a study. Control-click a sidebar entry to favorite it. The clock menu lists recent experiments. Click a parameter value to type a number within its range, or Control-click it to reset just that parameter. Manual edits use the slider increments. Scans retain continuous values for fractional controls.
+On macOS, press **⌘F** to search the full catalog. Use **All experiments** to narrow the sidebar to guided studies, optical benches or simulations. Control-click an entry to favorite it. The star and clock show favorites and the last 12 experiments across workspaces. In the portable app, open **Experiments…** to search or browse by topic.
+
+On Mac, click a parameter value to type a number within its range, or Control-click it to reset just that parameter. Manual edits use the slider increments. Scans retain continuous values for fractional controls.
 
 1. Open **Accelerator** and press **⌘E**. The default sweep samples RF phase and R₅₆ around the active settings. The span is a fraction of each control’s full range, shifted to stay in bounds. Choose **None** for Y to see a single curve. Stop cancels after the current row.
 2. Choose peak current, cold gain length or scaled FEL power. Color runs from the lowest value to the highest on this map. Hover to preview the corresponding experiment, click to pin a sample and choose **Apply point** to load it. Closing the sheet leaves the original setup intact.
@@ -67,7 +81,7 @@ The [plate solver](../crates/thermodynamics/src/lib.rs) advances a 40 × 20 mm s
 
 ![RF phase, compression and the resulting seeded pulse in Phaseglass](accelerator.png)
 
-Choose **Beam physics → Accelerator** on macOS or **Experiments → Accelerator** in the portable app. You can also open the [linked example](../experiments/studies/accelerator.ron) directly.
+Choose **Particle beams → Accelerator** on macOS or **Experiments → Accelerator** in the portable app. You can also open the [linked example](../experiments/studies/accelerator.ron) directly.
 
 ```sh
 cargo run --release --locked -- experiments/studies/accelerator.ron

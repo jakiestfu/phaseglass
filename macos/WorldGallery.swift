@@ -46,6 +46,7 @@ private struct WorldTile: View {
 }
 
 struct WorldGallery: View {
+  @EnvironmentObject var studio: Studio
   let player: WorldPlayer
   @Environment(\.dismiss) var close
   @AppStorage("pgWorldCollections") private var saved = Data()
@@ -62,13 +63,13 @@ struct WorldGallery: View {
     "New experiments": ["astro-flyby", "gr-flare", "wave-pair", "gas-chop", "fel-chirp"],
   ]
   private var items: [WorldLab] {
-    player.labs.filter { l in
+    let words = SearchTerms.Query(query)
+    return player.labs.filter { l in
       (filter == "All"
         || (filter == "Favorites"
           ? pins.components(separatedBy: "|").contains(l.id)
           : (sets[filter] ?? collections[filter])?.contains(l.id) == true))
-        && (query.isEmpty
-          || (l.name + " " + l.group + " " + l.hint).localizedCaseInsensitiveContains(query))
+        && studio.experimentIndex.byID["world:" + l.id]?.search.rank(words) != nil
     }
   }
   private func edit(_ collection: String, _ id: String) {
@@ -97,7 +98,7 @@ struct WorldGallery: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 218), spacing: 16)], spacing: 22) {
           ForEach(items) { l in
             Button {
-              player.select(l)
+              if l.id != player.lab.id { player.select(l) }
               close()
             } label: {
               WorldTile(lab: l, technical: player.technical)

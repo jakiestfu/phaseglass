@@ -172,8 +172,16 @@ import SwiftUI
     budget = limit
     intervalBudget = interval
     filter = Set((env["SCENES"] ?? "").split(separator: ",").map(String.init))
+    var suite = env["SUITE"] ?? "all"
+    if suite == "light" {
+      let families = ["Atomic physics", "Molecular physics", "Astrophysical spectroscopy",
+                      "Semiconductor physics"]
+      let ids = Set(s.catalog.studies.filter { families.contains($0.group) }.map { "study-" + $0.key })
+      guard filter.isSubset(of: ids) else { print("Unknown Light & Matter study"); exit(2) }
+      if filter.isEmpty { filter = ids }
+      suite = "studies"
+    }
     let all = filter.isEmpty
-    let suite = env["SUITE"] ?? "all"
     try? await Task.sleep(for: .milliseconds(600))
     guard let window = NSApp.windows.first(where: { $0.isVisible && $0.frame.width > 800 }) else {
       exit(2)
@@ -243,13 +251,25 @@ import SwiftUI
       for (i, lab) in s.catalog.studies.enumerated()
       where suite != "benches" && (all || filter.remove("study-" + lab.key) != nil) {
         let id = "study-" + lab.key
+        var preset = lab.preset
+        if let raw = env["STUDY_MODE"] {
+          guard let mode = Int(raw), lab.modes.indices.contains(mode) else {
+            print("FAIL", id, "invalid STUDY_MODE", raw)
+            exit(2)
+          }
+          preset.mode = mode
+          print(id, "view", lab.modes[mode])
+        }
         samples.removeAll()
         let start = beginSelection()
-        s.loadStudy(i)
+        s.loadStudy(i, preset)
+        if present && !s.presenting { s.presenting = true }
         await first(id, since: start) { s.monitor.rendered?.study == lab.key }
         // Choose a real control with sufficient distinct settings. The Rust
         // bridge rejects fractional values on integer sliders.
-        let steps = lab.controls.map { ($0.max - $0.min) / $0.step }
+        // Exercise the scene itself, not just an overlaid spectrometer probe.
+        let physical = lab.modes.contains("Spectrometer") && preset.mode == 0
+        let steps = lab.controls.dropLast(physical ? 4 : 0).map { ($0.max - $0.min) / $0.step }
         guard let index = steps.indices.max(by: { steps[$0] < steps[$1] }), steps[index] >= 1 else {
           print("FAIL", id, "missing adjustable parameter")
           failures += 1
@@ -261,7 +281,7 @@ import SwiftUI
         let span = Int(min(90, steps[index]))
         let stride = max(1, (steps[index] / Double(span)).rounded(.down))
         await sample(id + "/adjust") { _ in
-          var setup = lab.preset
+          var setup = preset
           let step = span - abs(ordinal % (2 * span) - span)
           setup.values[index] = control.quantize(control.min + Double(step) * stride * control.step)
           ordinal += 1
@@ -269,6 +289,7 @@ import SwiftUI
         }
         s.endEdit()
       }
+      if present { s.presenting = false }
       if suite != "benches" && (all || filter.remove("accelerator") != nil) {
         samples.removeAll()
         let start = beginSelection()

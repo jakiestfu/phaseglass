@@ -23,7 +23,7 @@ fn grain(p: Vec2, period: i32) -> f32 {
     let a = row(i.y);
     (a + (row(i.y.wrapping_add(1)) - a) * s.y) * (2. / u32::MAX as f32) - 1.
 }
-pub(super) fn cloud(p: Vec2) -> f32 {
+pub(crate) fn cloud(p: Vec2) -> f32 {
     grain(p, 65536) * 0.64
         + grain(p * 2.13, 65536) * 0.33
         + grain(p * 4.41, 65536) * 0.19

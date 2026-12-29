@@ -7,7 +7,18 @@ struct Parameter: Decodable {
   func quantize(_ x: Double) -> Double {
     Swift.min(max, Swift.max(min, min + ((x - min) / step).rounded() * step))
   }
+  var choices: [String]? {
+    switch name {
+    case "Element": return ["Hydrogen", "Helium", "Sodium"]
+    case "Reference": return ["Original", "Hydrogen", "Helium", "Sodium", "Carbon dioxide", "Water"]
+    case "Molecule": return ["Carbon dioxide", "Water"]
+    case "Normal mode": return ["Symmetric stretch", "Bend", "Asymmetric stretch"]
+    case "Channel": return ["Composite", "Hα", "O III", "S II"]
+    default: return nil
+    }
+  }
   func label(_ x: Double) -> String {
+    if let choices, choices.indices.contains(Int(x - min)) { return choices[Int(x - min)] }
     let digits =
       abs(quantize(x) - x) > 1e-8 ? 4 : step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3
     return x.formatted(.number.precision(.fractionLength(0...digits)))
@@ -18,6 +29,15 @@ struct Mark: Codable, Equatable, Sendable {
   let tool: Int
   var path: [[Double]]
 }
+// The same analytic spectrum is used for save files and live Systems links.
+struct LightSpectrum: Codable, Equatable, Sendable {
+  let range: [Double]
+  let throughput: Double
+  let deficits: [[Double]]
+  let temperature: Double
+  let lines: [[Double]]
+}
+
 struct StudySetup: Codable, Equatable, Sendable {
   let study: String
   var values: [Double]
@@ -27,14 +47,18 @@ struct StudySetup: Codable, Equatable, Sendable {
   var stroke: [[Double]]? = nil
   var section: Double? = nil
   var follow: [Double]? = nil
+  var incident: LightSpectrum?
+  var comparison: LightSpectrum?
 }
 struct Study: Decodable {
   let key, name, group, symbol, hint, model: String
   let controls: [Parameter]
   let modes: [String]
+  let drag_axes: Bool
   var preset: StudySetup { StudySetup(study: key, values: controls.map(\.value), mode: 0) }
 }
 final class StudyReadout: Decodable, Sendable {
+  let spectrum: LightSpectrum?
   let outputs: [NodePort]
   let metrics: [[String]]
   let beam: BeamSummary?
@@ -360,7 +384,19 @@ private struct StudyParameters: View {
         } else {
           Section("Parameters") {
             ForEach(lab.controls.indices, id: \.self) { i in
-              if lab.controls[i].name == "Brush" {
+              if let choices = lab.controls[i].choices {
+                Picker(lab.controls[i].name, selection: Binding(
+                  get: { Int(setup.values[i] - lab.controls[i].min) },
+                  set: { index in
+                    monitor.pause(s)
+                    var next = setup
+                    next.values[i] = Double(index) + lab.controls[i].min
+                    s.adjust(next)
+                  })
+                ) {
+                  ForEach(choices.indices, id: \.self) { j in Text(choices[j]).tag(j) }
+                }
+              } else if lab.controls[i].name == "Brush" {
                 let options =
                   lab.group == "Fluid dynamics"
                   ? ["Wall", "Velocity", "Heat", "Cyan", "Amber"]
@@ -379,6 +415,14 @@ private struct StudyParameters: View {
                 }
               } else {
                 slider(lab.controls[i], i)
+              }
+            }
+            if setup.incident != nil || setup.comparison != nil {
+              Button("Detach linked spectra") {
+                var next = setup
+                next.incident = nil
+                next.comparison = nil
+                s.adjust(next)
               }
             }
             if setup.paintable && setup.marks != nil {
@@ -646,10 +690,17 @@ struct StudyPane<Controls: View>: View {
                 ? (setup.sensor == nil
                   ? "Drag the line through the field to update the profile."
                   : "Drag horizontally to move the sensor. The inset shows its cross-section.")
-                : lab.hint
+                : setup.mode > 0 && lab.modes.contains("Spectrometer")
+                  ? "Drag to move the wavelength probe and change resolving power. Compare places the reference below."
+                  : lab.hint
             ).font(.callout).foregroundStyle(.secondary)
           }
           StudyCanvas(tools: tools, monitor: monitor, lab: lab, setup: setup)
+            .help(setup.mode > 0 && lab.modes.contains("Spectrometer")
+              ? "Drag horizontally to scan wavelengths, vertically to increase resolving power"
+              : lab.drag_axes
+              ? "Drag horizontally for \(lab.controls[0].name), vertically for \(lab.controls[1].name)"
+              : lab.hint)
             .id(lab.key).aspectRatio(2, contentMode: .fit).frame(
               maxWidth: .infinity, maxHeight: .infinity)
           if let frame = monitor.frame {

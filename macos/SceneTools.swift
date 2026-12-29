@@ -290,6 +290,15 @@ struct StudyCanvas: View {
       } else if ["einstein", "starlens"].contains(next.study) {
         put(0, (pt.x - 0.5) * 960 / 126)
         put(1, (pt.y - 0.5) * 480 / 126)
+      } else if next.mode > 0, lab.modes.contains("Spectrometer") {
+        let n = lab.controls.count
+        put(n - 1, (pt.x * 960 - 40) / 8.8)
+        put(n - 4, 30 * pow(2000, 1 - pt.y))
+      } else if lab.drag_axes {
+        for (i, position) in [pt.x, 1 - pt.y].enumerated() {
+          let c = lab.controls[i]
+          put(i, c.min + position * (c.max - c.min))
+        }
       } else if next.study == "charges" {
         put(charge, 240 * (pt.x - 0.5))
         put(charge + 1, 120 * (0.5 - pt.y))

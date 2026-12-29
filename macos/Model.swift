@@ -124,6 +124,7 @@ struct Document {
       || CommandLine.arguments.contains("--benchmark-fps")
     ? ProjectLibrary(file: nil) : ProjectLibrary()
   let catalog: Catalog
+  lazy var experimentIndex = ExperimentIndex(catalog, worlds.labs)
   let monitor = StudyMonitor()
   var sceneTools = SceneTools()
   var study: Study? {

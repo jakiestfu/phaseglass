@@ -73,6 +73,10 @@ struct PhaseglassApp: App {
           studio.monitor.pause(studio)
           studio.inWorlds.toggle()
         }.keyboardShortcut("l")
+        Button("Find Experiment…") {
+          studio.presenting = false
+          studio.searching = true
+        }.keyboardShortcut("f")
         if !studio.inWorlds {
           Button("New Bench") { studio.clear() }.keyboardShortcut("n")
           Button("Open…") { studio.chooseFile() }.keyboardShortcut("o")
@@ -89,7 +93,6 @@ struct PhaseglassApp: App {
           Button("Projects…") { studio.projects() }.keyboardShortcut("j")
           Button("Explore Parameters…") { studio.explore() }.keyboardShortcut("e").disabled(
             studio.study == nil)
-          Button("Find Experiment…") { studio.searching = true }.keyboardShortcut("f")
         } else {
           Button("Open Simulation…") { studio.worlds.open() }.keyboardShortcut("o")
           Button("Save Simulation As…") { studio.worlds.save() }.keyboardShortcut("s")
@@ -168,6 +171,7 @@ private struct Workspace: View {
   // An empty bench and an unmounted bench are distinct.
   private enum MountedBench: Equatable { case bench(Int?) }
   @State private var mounted: MountedBench?
+  @State private var libraryReady = false
   @State private var previousColumns: NavigationSplitViewVisibility = .all
   @State private var hadInspector = true
   @State private var columns: NavigationSplitViewVisibility =
@@ -175,16 +179,31 @@ private struct Workspace: View {
   var body: some View {
     let _ = FrameBenchmark.shared.mark("workspace update")
     NavigationSplitView(columnVisibility: $columns) {
-      if s.inWorlds {
-        SimulationBrowser(player: s.worlds)
-      } else if mounted == nil && !s.isWave && s.study == nil {
-        Color.clear.navigationSplitViewColumnWidth(min: 195, ideal: 212, max: 280)
-      } else {
-        LabBrowser()
-          .navigationSplitViewColumnWidth(min: 195, ideal: 212, max: 280)
-          .safeAreaBar(edge: .bottom, spacing: 0) {
+      Group {
+        if libraryReady { LabBrowser() } else { Color.clear }
+      }
+        .onChange(of: mounted != nil || s.isWave || s.study != nil || s.inWorlds, initial: true) {
+          _, ready in
+          // Index only once, after the first bench exposure. Keep the list
+          // mounted across later switches so filters and scroll position survive.
+          if ready && !libraryReady { libraryReady = true }
+        }
+        .navigationSplitViewColumnWidth(min: 218, ideal: 240, max: 340)
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+          if s.inWorlds {
+            HStack {
+              Button("Back to Lab", systemImage: "chevron.left") { s.inWorlds = false }
+                .help("Back to Lab (⌘L)")
+              Spacer()
+              Button("Gallery", systemImage: "square.grid.2x2") { s.worlds.gallery = true }
+            }.buttonStyle(.plain).padding(14)
+          } else {
             HStack(spacing: 0) {
               NewBenchButton { s.clear() }
+              Button("Simulations", systemImage: "cube.transparent") {
+                s.monitor.pause(s)
+                s.inWorlds = true
+              }.labelStyle(.iconOnly).buttonStyle(.plain).help("Simulations (⌘L)").padding(.trailing, 6)
               Button("Systems", systemImage: "point.3.connected.trianglepath.dotted") {
                 s.monitor.pause(s)
                 s.panel = .network
@@ -194,7 +213,7 @@ private struct Workspace: View {
                 .help("Projects (⌘J)").padding(.trailing, 15)
             }
           }
-      }
+        }
     } detail: {
       ZStack {
         if s.inWorlds {
@@ -271,7 +290,7 @@ private struct Workspace: View {
         columns = .detailOnly
         s.inspector = false
       } else {
-        columns = previousColumns
+        columns = s.searching ? .all : previousColumns
         s.inspector = hadInspector
       }
     }
@@ -421,6 +440,9 @@ private struct Workspace: View {
       }
     }
     .ignoresSafeArea(.container, edges: .top)
+    // A recreated canvas needs its own first draw, even when returning to the
+    // same bench. Defer the inspector and transport until that draw completes.
+    .onDisappear { mounted = nil }
   }
   var budget: some View {
     VStack(alignment: .leading, spacing: 9) {

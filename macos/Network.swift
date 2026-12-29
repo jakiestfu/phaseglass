@@ -22,6 +22,22 @@ struct PatchNode: Identifiable, Codable {
   var location: CGPoint
   var setup: StudySetup
 }
+// Nonnegative indices are scalar controls. Negative indices are typed
+// spectrum sockets and never participate in scalar gain or delay arithmetic.
+enum SpectrumInput: Int, CaseIterable {
+  case incident = -1
+  case comparison = -2
+  var name: String { self == .incident ? "Incident light" : "Comparison spectrum" }
+  func accepts(_ study: Study) -> Bool {
+    switch self {
+    case .incident:
+      return ["absorption", "infrared", "redshift", "exosphere", "photodiode", "solarcell",
+              "photoelectric"].contains(study.key)
+    case .comparison: return study.modes.contains("Spectrometer")
+    }
+  }
+}
+
 struct Connection: Identifiable, Codable {
   var id = UUID()
   var source: UUID
@@ -155,6 +171,22 @@ struct NodeResult {
     selected = a
     solve(catalog)
   }
+  func spectroscopy(_ c: Catalog) {
+    patch = Patch()
+    for key in ["emission", "absorption", "photodiode"] {
+      guard let study = c.studies.first(where: { $0.key == key }) else { return }
+      var setup = study.preset
+      if key == "emission" { setup.values[0] = 1 }
+      if key == "absorption" { setup.mode = 2 }
+      add(setup, c)
+    }
+    for (a, b, socket) in [(0, 1, SpectrumInput.incident), (0, 1, .comparison), (1, 2, .incident)] {
+      patch.links.append(Connection(source: patch.nodes[a].id, output: "Spectrum",
+        destination: patch.nodes[b].id, control: socket.rawValue, delayed: false, gain: 1))
+    }
+    selected = patch.nodes[1].id
+    solve(c)
+  }
   func solve(_ c: Catalog) {
     work?.cancel()
     message = nil
@@ -170,6 +202,15 @@ struct NodeResult {
           var setup = node.setup
           let controls = controls(node, c)
           for edge in state.links where edge.destination == id {
+            if let socket = SpectrumInput(rawValue: edge.control) {
+              guard !edge.delayed, edge.gain == 1, edge.output == "Spectrum",
+                let light = computed[edge.source]?.frame.spectrum,
+                let study = c.studies.first(where: { $0.key == setup.study }), socket.accepts(study)
+              else { throw Problem(error: "Invalid spectrum connection.") }
+              if socket == .incident { setup.incident = light }
+              else { setup.comparison = light; setup.mode = 2 }
+              continue
+            }
             guard controls.indices.contains(edge.control) else {
               throw Problem(error: "Missing input.")
             }
@@ -248,6 +289,7 @@ struct NetworkEditor: View {
   @State private var origin: CGPoint?
   @State private var source: UUID?
   @State private var showingLibrary = false
+  @State private var spectrumSource: UUID?
   @State private var port: NodePort?
   @State private var delay = false
   @State private var gain = 1.0
@@ -276,8 +318,15 @@ struct NetworkEditor: View {
         Image(systemName: "arrow.right.to.line").foregroundStyle(.secondary)
         Spacer()
         Menu {
+          if result?.frame.spectrum != nil {
+            Button("Spectrum") {
+              spectrumSource = node.id
+              port = nil
+            }
+          }
           ForEach(result?.frame.outputs ?? [], id: \.title) { out in
             Button(out.title) {
+              spectrumSource = nil
               source = node.id
               port = out
               gain = 1
@@ -350,6 +399,27 @@ struct NetworkEditor: View {
     let inputs = net.controls(node, catalog)
     let values = net.values(net.results[node.id]?.setup ?? node.setup)
     return Form {
+      if let origin = spectrumSource, let study = catalog.studies.first(where: { $0.key == node.setup.study }) {
+        Section("Connect spectrum") {
+          if origin == node.id {
+            Text("Select a different study to receive this spectrum.")
+          } else {
+            let sockets = SpectrumInput.allCases.filter { $0.accepts(study) }
+            if sockets.isEmpty { Text("Choose a study with a spectrometer.") }
+            ForEach(sockets, id: \.rawValue) { socket in
+              Button("Connect to " + socket.name) {
+                do {
+                  try net.patch.connect(Connection(source: origin, output: "Spectrum",
+                    destination: node.id, control: socket.rawValue, delayed: false, gain: 1))
+                  spectrumSource = nil
+                  net.solve(catalog)
+                } catch { net.message = error.localizedDescription }
+              }
+            }
+          }
+          Button("Cancel connection") { spectrumSource = nil }
+        }
+      }
       if let port, let source {
         Section("Connect " + port.title) {
           let choices = inputs.indices.filter { inputs[$0].unit == port.unit }
@@ -375,6 +445,14 @@ struct NetworkEditor: View {
         }
       }
       Section(node.name) {
+        ForEach(net.patch.links.filter { $0.destination == node.id && $0.control < 0 }) { link in
+          if let socket = SpectrumInput(rawValue: link.control) {
+            Button("Disconnect " + socket.name, systemImage: "link") {
+              net.patch.links.removeAll { $0.id == link.id }
+              net.solve(catalog)
+            }
+          }
+        }
         ForEach(inputs.indices, id: \.self) { i in
           let input = inputs[i]
           let link = net.patch.links.first { $0.destination == node.id && $0.control == i }
@@ -440,6 +518,10 @@ struct NetworkEditor: View {
           Button("Insert system…") { net.read(catalog, merge: true) }
           Button("Save as…") { net.save() }
           Divider()
+          Button("Emission → Gas → Photodiode") {
+            net.spectroscopy(catalog)
+            port = nil
+          }
           Button("RF → Accelerator") {
             net.template(catalog, rf: true)
             port = nil
@@ -468,17 +550,11 @@ struct NetworkEditor: View {
       }.padding(14)
       Divider()
       if showingLibrary {
-        ScrollView(.horizontal) {
-          LazyHStack(spacing: 8) {
-            ForEach(catalog.studies, id: \.key) { lab in
-              Button {
-                net.add(lab.preset, catalog)
-              } label: {
-                Label(lab.name, systemImage: lab.symbol)
-              }.draggable(lab.key).help(lab.group)
-            }
-          }.padding(.horizontal, 12)
-        }.frame(height: 48)
+        StudyShelf(index: s.experimentIndex) { key in
+          if let lab = catalog.studies.first(where: { $0.key == key }) {
+            net.add(lab.preset, catalog)
+          }
+        }
         Divider()
       }
       HStack(spacing: 0) {
@@ -491,13 +567,54 @@ struct NetworkEditor: View {
       Divider()
       Text(
         net.message
-          ?? (port == nil
+          ?? (port == nil && spectrumSource == nil
             ? "Drag nodes to arrange. Pick an output, then select another node to connect matching units."
             : "Choose a destination node and connect an input in the inspector.")
       ).font(.callout).foregroundStyle(.secondary).padding(10)
     }.frame(width: 900, height: 550)
+      .onChange(of: nodes.map(\.id)) { _, ids in
+        if let id = spectrumSource, !ids.contains(id) { spectrumSource = nil }
+      }
       .onAppear {
+        #if DEBUG
+          if CommandLine.arguments.contains("--library") { showingLibrary = true }
+        #endif
         if !net.initialized { net.template(catalog, rf: true) } else { net.solve(catalog) }
       }
+  }
+}
+
+private struct StudyShelf: View {
+  let index: ExperimentIndex
+  let add: (String) -> Void
+  @State private var query = ""
+  var body: some View {
+    let rows = ExperimentIndex.results(index.studies, query)
+    VStack(spacing: 8) {
+      HStack {
+        TextField("Find a study", text: $query).textFieldStyle(.roundedBorder)
+          .onSubmit { if let first = rows.first { add(first.id) } }
+        if !query.isEmpty { Button("Clear") { query = "" } }
+        Text("\(rows.count) of \(index.studies.count)").monospacedDigit().foregroundStyle(.secondary)
+      }
+      ScrollView {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 205), alignment: .leading)], spacing: 8) {
+          ForEach(rows) { row in
+            Button {
+              add(row.id)
+            } label: {
+              Label {
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(row.title).lineLimit(1)
+                  Text(row.family).font(.caption).foregroundStyle(.secondary)
+                }
+              } icon: { Image(systemName: row.icon) }
+              .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+            }.buttonStyle(.plain).draggable(row.id).help(row.title + " · " + row.hint)
+          }
+        }
+      }.frame(height: 108)
+        .overlay { if rows.isEmpty { Text("No matching studies").foregroundStyle(.secondary) } }
+    }.padding(12)
   }
 }

@@ -1,6 +1,7 @@
 mod canvas;
 mod diffraction;
 mod inspector;
+mod library;
 mod study;
 mod theme;
 
@@ -49,6 +50,7 @@ impl Document {
     }
 }
 struct App {
+    library: library::Library,
     doc: Document,
     past: Vec<Document>,
     future: Vec<Document>,
@@ -93,6 +95,7 @@ pub fn run() -> eframe::Result {
 impl App {
     fn new() -> Self {
         Self {
+            library: Default::default(),
             doc: Document::preset(0),
             past: vec![],
             future: vec![],
@@ -207,69 +210,15 @@ impl App {
                     ui.add_space(10.);
                     ui.separator();
                     ui.add_space(8.);
-                    let menu = ui.menu_button(
-                        RichText::new("Experiments      ").size(14.).color(TEXT),
-                        |ui| {
-                            ui.set_min_width(208.);
-                            for (i, lab) in LABS.iter().enumerate() {
-                                if ui
-                                    .selectable_label(
-                                        self.doc.lab == Some(i),
-                                        format!("{:02}    {}", i + 1, lab.name),
-                                    )
-                                    .clicked()
-                                {
-                                    self.switch(Document::preset(i));
-                                    ui.close();
-                                }
-                            }
-                            ui.separator();
-                            if ui.button("Accelerator").clicked() {
-                                self.switch(Document::study(studies::line::workspace(), None));
-                                ui.close();
-                            }
-                            for section in studies::ALL.chunk_by(|a, b| a.group == b.group) {
-                                ui.menu_button(section[0].group, |ui| {
-                                    for lab in section {
-                                        if ui
-                                            .selectable_label(
-                                                self.doc
-                                                    .setup
-                                                    .as_ref()
-                                                    .is_some_and(|s| s.study == lab.key),
-                                                lab.name,
-                                            )
-                                            .clicked()
-                                        {
-                                            let mut next = lab.preset();
-                                            if studies::line::independent(lab.key).is_some() {
-                                                next.line = self
-                                                    .doc
-                                                    .setup
-                                                    .as_ref()
-                                                    .and_then(|s| s.line.clone());
-                                            }
-                                            self.switch(Document::study(next, None));
-                                            ui.close();
-                                        }
-                                    }
-                                });
-                            }
-                            if ui.button("Empty bench").clicked() {
-                                self.switch(Document::new(Bench::default(), None, None));
-                                ui.close()
-                            }
-                        },
-                    );
-                    let arrow = menu.response.rect.right_center() - vec2(14., 0.);
-                    ui.painter().add(Shape::line(
-                        vec![
-                            arrow - vec2(4., 2.),
-                            arrow + vec2(0., 2.),
-                            arrow + vec2(4., -2.),
-                        ],
-                        Stroke::new(1.5, DIM),
-                    ));
+                    if ui
+                        .button(RichText::new("Experiments…").size(14.).color(TEXT))
+                        .on_hover_text(
+                            ctx.format_shortcut(&KeyboardShortcut::new(Modifiers::COMMAND, Key::F)),
+                        )
+                        .clicked()
+                    {
+                        self.library.show();
+                    }
                     ComboBox::from_id_salt("render_mode")
                         .selected_text(if self.technical {
                             "Technical"
@@ -415,7 +364,10 @@ impl App {
     fn ui(&mut self, ctx: &Context) {
         let history_len = (self.past.len(), self.future.len());
         let before = self.doc.clone();
-        if !ctx.wants_keyboard_input() {
+        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
+            self.library.show();
+        }
+        if !self.library.visible && !ctx.wants_keyboard_input() {
             if ctx.input(|i| i.key_pressed(Key::Escape)) {
                 self.tool = None;
                 self.doc.selected = None;
@@ -432,6 +384,13 @@ impl App {
         }
         if !self.study.presenting {
             self.header(ctx);
+        }
+        if self.library.visible
+            && let Some(doc) = self.library.draw(ctx, &self.doc)
+        {
+            // A switch during playback is a new undo step, independent of the sweep.
+            self.editing = false;
+            self.switch(doc);
         }
         if let Some(setup) = &mut self.doc.setup {
             self.study.show(ctx, setup, self.technical);
@@ -503,6 +462,35 @@ mod tests {
         frame(ctx, app, vec![button(from, true)]);
         frame(ctx, app, vec![Event::PointerMoved(to)]);
         frame(ctx, app, vec![button(to, false)]);
+    }
+
+    #[test]
+    fn search_opens_a_study_and_escape_keeps_the_document() {
+        let ctx = Context::default();
+        let mut app = App::new();
+        let key = |key, modifiers| Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers,
+        };
+        frame(&ctx, &mut app, vec![]);
+        frame(&ctx, &mut app, vec![key(Key::F, Modifiers::COMMAND)]);
+        assert!(app.library.visible);
+        frame(&ctx, &mut app, vec![Event::Text("zeeman".into())]);
+        frame(&ctx, &mut app, vec![key(Key::Enter, Modifiers::NONE)]);
+        assert!(!app.library.visible);
+        assert_eq!(app.doc.setup.as_ref().unwrap().study, "zeeman");
+        app.study.presenting = true;
+        app.library.show();
+        frame(&ctx, &mut app, vec![]);
+        frame(&ctx, &mut app, vec![key(Key::Escape, Modifiers::NONE)]);
+        assert!(!app.library.visible);
+        assert!(app.study.presenting);
+        assert_eq!(app.past.len(), 1);
+        app.history(false);
+        assert_eq!(app.doc.lab, Some(0));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Simulations
 
-Use **⌘L** on macOS to enter Simulations or return to the existing lab. Open **Gallery** for live previews. Hover over a tile to animate it, choose **Add Favorite** in the simulation menu to pin a simulation in the sidebar, or create a collection and Control-click a tile to add it. Gallery previews run in isolated sessions.
+On Mac, press **⌘F** to search across the lab and live simulations. Choose **All experiments → Simulations** to browse only live experiments. **⌘L** switches between the active simulation and your lab document. Open **Gallery** for live previews. Hover over a tile to animate it, choose **Add Favorite** in the simulation menu to save a simulation in the sidebar’s **Favorites** list, or create a collection and Control-click a tile to add it. Gallery previews run in isolated sessions.
 
 ![The Simulations gallery](worlds.png)
 

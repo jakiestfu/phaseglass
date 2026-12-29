@@ -23,6 +23,32 @@ pub struct View {
 fn knob(ui: &mut Ui, c: &studies::Control, value: &mut f64, playing: &mut bool) {
     ui.add_space(6.);
     ui.label(c.name);
+    let choices: &[&str] = match c.name {
+        "Reference" => &[
+            "Original",
+            "Hydrogen",
+            "Helium",
+            "Sodium",
+            "Carbon dioxide",
+            "Water",
+        ],
+        "Element" => &["Hydrogen", "Helium", "Sodium"],
+        "Normal mode" => &["Symmetric stretch", "Bend", "Asymmetric stretch"],
+        "Molecule" => &["Carbon dioxide", "Water"],
+        "Channel" => &["Composite", "Hα", "O III", "S II"],
+        _ => &[],
+    };
+    if !choices.is_empty() {
+        let mut index = (*value - c.min) as usize;
+        if ComboBox::from_id_salt(c.name)
+            .show_index(ui, &mut index, choices.len(), |i| choices[i])
+            .changed()
+        {
+            *value = c.min + index as f64;
+            *playing = false;
+        }
+        return;
+    }
     let mut edit = *value;
     if ui
         .add(
@@ -334,6 +360,14 @@ impl View {
                 }
             } else {
                 ui.label(lab.hint);
+                if s.mode > 0 && lab.modes.contains(&"Spectrometer") {
+                    ui.small("Drag ↔ wavelength · ↕ resolving power");
+                } else if lab.drag_axes {
+                    ui.small(format!(
+                        "Drag ↔ {} · ↕ {}",
+                        lab.controls[0].name, lab.controls[1].name
+                    ));
+                }
             }
             let travel = [studies::Control {
                 name: "Lattice position",
@@ -544,6 +578,15 @@ impl View {
                 } else if matches!(lab.key, "einstein" | "starlens") {
                     s.values[0] = put(0, (x - 0.5) * 960. / 126.);
                     s.values[1] = put(1, (y - 0.5) * 480. / 126.);
+                } else if s.mode > 0 && lab.modes.contains(&"Spectrometer") {
+                    let n = lab.controls.len();
+                    s.values[n - 1] = put(n - 1, (x * 960. - 40.) / 8.8);
+                    s.values[n - 4] = put(n - 4, 30. * 2000_f64.powf(1. - y));
+                } else if lab.drag_axes {
+                    for (i, position) in [x, 1. - y].into_iter().enumerate() {
+                        let c = &lab.controls[i];
+                        s.values[i] = put(i, c.min + position * (c.max - c.min));
+                    }
                 } else if lab.key == "charges" {
                     let (a, b) = (240. * (x - 0.5), 120. * (0.5 - y));
                     if start || self.dragging == 0 {
