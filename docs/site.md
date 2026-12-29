@@ -33,4 +33,4 @@ To update the reel, edit `site/hero.json` and run `scripts/render-hero.py --publ
 
 ## Social previews
 
-Run `xcrun swift scripts/social.swift` after changing the icon or Photon rings artwork. Commit the three JPEGs in `site/social/` with the change. The Pages build publishes the 1200 × 630 Open Graph card, a square alternative and the 1280 × 640 large card for X. GitHub's repository social preview can use [the same 2:1 card](../site/social/social.jpg).
+The homepage, Mac About panel and share cards use [one product description](../assets/description.txt). The line breaks set the typography on the share cards. Keep the README and GitHub description in sync when it changes. Run `xcrun swift scripts/social.swift` after changing the description, icon or Photon rings artwork. Commit the three JPEGs in `site/social/` with the change. The Pages build publishes the 1200 × 630 Open Graph card, a square alternative and the 1280 × 640 large card for X. GitHub's repository social preview can use [the same 2:1 card](../site/social/social.jpg).

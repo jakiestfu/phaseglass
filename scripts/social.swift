@@ -4,6 +4,8 @@ import AppKit
 
 let directory = URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "site/social")
 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+let description = try String(contentsOfFile: "assets/description.txt", encoding: .utf8)
+  .split(separator: "\n")
 let icon = NSImage(contentsOfFile: "assets/AppIcon.png")!
 let sky = NSImage(contentsOfFile: "docs/photon-rings.png")!
 let night = NSColor(srgbRed: 0.016, green: 0.021, blue: 0.036, alpha: 1)
@@ -56,14 +58,15 @@ func card(_ name: String, width: Int, height: Int) throws {
   }
   let side: CGFloat = square ? 164 : 120
   let left: CGFloat = square ? (w - side) / 2 : 65
-  let top: CGFloat = square ? 55 : h / 2 - 161
+  let top: CGFloat = square ? 32 : h / 2 - 218
   icon.draw(in: CGRect(x: left, y: h - top - side, width: side, height: side))
   label(
-    "Phaseglass", square ? 142 : 99, .bold, top: square ? 215 : h / 2 - 36,
+    "Phaseglass", square ? 142 : 99, .bold, top: square ? 192 : h / 2 - 93,
     tracking: square ? -3.5 : -2.4)
-  label(
-    "A real-time physics lab for Mac", square ? 49 : 34, .medium,
-    top: square ? 404 : h / 2 + 94, tracking: -0.4, opacity: 0.8)
+  for (index, line) in description.enumerated() {
+    let y = (square ? 372 : h / 2 + 36) + CGFloat(index) * (square ? 45 : 34)
+    label(String(line), square ? 37 : 26, .medium, top: y, tracking: -0.4, opacity: 0.88)
+  }
 
   let data = pixels.representation(using: .jpeg, properties: [.compressionFactor: 0.93])!
   try data.write(to: directory.appendingPathComponent(name + ".jpg"), options: .atomic)

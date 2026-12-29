@@ -190,13 +190,13 @@ fn main() {
         "x86_64" => "Intel",
         _ => panic!("Unsupported Mac architecture"),
     };
-    let description = format!(
-        "Explore {count} physics experiments on your Mac, from a double slit to the photon rings of a spinning black hole. Download Phaseglass for free."
-    );
+    let description = include_str!("../assets/description.txt")
+        .lines()
+        .collect::<Vec<_>>()
+        .join(" ");
     let mut page = fs::read_to_string("site/page.html.in")
         .unwrap()
         .replace("{{base}}", "https://jakiestfu.github.io/phaseglass/")
-        .replace("{{title}}", "Phaseglass — A real-time physics lab for Mac")
         .replace("{{description}}", &description)
         .replace("{{architecture}}", architecture)
         .replace("{{version}}", env!("CARGO_PKG_VERSION"))

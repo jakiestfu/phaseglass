@@ -35,6 +35,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></array>
 </dict></plist>
 PLIST
+# AppKit displays this resource in the standard About panel.
+printf '{\\rtf1\\ansi\\qc\\fs26 %s}' "$(paste -sd ' ' assets/description.txt)" > "$app/Contents/Resources/Credits.rtf"
 mkdir -p "$out/Phaseglass.iconset"
 xcrun swift scripts/icon.swift "$out/Phaseglass.iconset"
 iconutil -c icns "$out/Phaseglass.iconset" -o "$app/Contents/Resources/Phaseglass.icns"

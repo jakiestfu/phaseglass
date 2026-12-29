@@ -2,7 +2,7 @@
   <img src="assets/AppIcon.png" width="108" alt="Phaseglass optical P">
 </p>
 <h1 align="center">Phaseglass</h1>
-<p align="center">An interactive physics lab where you can change an experiment as it runs and see how the whole system responds.</p>
+<p align="center">Phaseglass is a beautifully designed physics laboratory where you can explore the universe at virtually every scale, experiment with its fundamental laws, and discover connections between seemingly unrelated phenomena.</p>
 <p align="center">
   <a href="https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip"><strong>Download for Mac</strong></a>
   · <a href="https://jakiestfu.github.io/phaseglass/">Watch the reel</a>

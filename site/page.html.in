@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>{{title}}</title>
+<title>Phaseglass — A physics laboratory for Mac</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{base}}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Phaseglass">
 <meta property="og:url" content="{{base}}">
-<meta property="og:title" content="{{title}}">
+<meta property="og:title" content="Phaseglass — A physics laboratory for Mac">
 <meta property="og:description" content="{{description}}">
 <meta property="og:image" content="{{base}}og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Phaseglass, a real-time physics lab for Mac, beside a glowing disk of light around a black hole.">
+<meta property="og:image:alt" content="Phaseglass and its description. A glowing disk surrounds a black hole beside the wordmark.">
 <meta property="og:image" content="{{base}}og-square.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="1200">
-<meta property="og:image:alt" content="Phaseglass above the simulated photon rings of a spinning black hole.">
+<meta property="og:image:alt" content="Phaseglass and its description above the photon rings of a spinning black hole.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:title" content="Phaseglass — A physics laboratory for Mac">
 <meta name="twitter:description" content="{{description}}">
 <meta name="twitter:image" content="{{base}}social.jpg">
-<meta name="twitter:image:alt" content="Phaseglass, a real-time physics lab for Mac, beside a glowing disk of light around a black hole.">
+<meta name="twitter:image:alt" content="Phaseglass and its description. A glowing disk surrounds a black hole beside the wordmark.">
 <link rel="icon" href="{{image assets/AppIcon.png}}">
 <style>
 * { box-sizing: border-box }
@@ -56,8 +56,8 @@ nav a:hover, nav a:first-child { color: white }
 .sky { position: absolute; pointer-events: none; z-index: -1; inset: 0 }
 .sky { width: 100%; height: 100%; object-fit: cover; opacity: .18; mask-image: linear-gradient(105deg, #0007, black 68%); filter: saturate(.5) contrast(1.13) }
 .intro { align-self: center; padding: 24px 0 35px; width: fit-content; z-index: 1 }
-h1 { font-size: clamp(88px, min(8.9vw, 15svh), 164px); line-height: .94; font-weight: 600; letter-spacing: -.035em; margin-left: -.053em }
-.intro p { color: #c2c2ca; font-size: clamp(19px, 1.5vw, 25px); line-height: 1.45; letter-spacing: -.012em; max-width: 21em; margin: 30px 0 34px; text-wrap: pretty }
+h1 { font-size: min(7.9vw, 15svh, 164px); line-height: .94; font-weight: 600; letter-spacing: -.035em; margin-left: -.053em }
+.intro p { color: #c2c2ca; font-size: clamp(19px, 1.5vw, 25px); line-height: 1.45; letter-spacing: -.012em; max-width: 23em; margin: 30px 0 34px; text-wrap: balance }
 .cta { gap: 10px; width: fit-content; color: #09090b; background: #fafafa; padding: 16px 28px; font-size: 18px; line-height: 24px; font-weight: 600; border-radius: 60px; letter-spacing: -.014em; transition: transform .22s, background .22s }
 .cta svg { fill: currentColor; stroke: none; height: 22px; width: 21px; margin: -3px 0 0 -2px }
 .cta:hover { transform: translateY(-2px); background: #e3e3e7 }
@@ -66,7 +66,7 @@ h1 { font-size: clamp(88px, min(8.9vw, 15svh), 164px); line-height: .94; font-we
 .github svg { width: 25px; height: 25px; stroke: none; fill: currentColor }
 .requirements { margin-top: 15px; font-size: 13px; color: var(--dim); letter-spacing: -.005em }
 .film { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #0002 24%, #0004 36%, black 61%) }
+  mask-image: linear-gradient(90deg, transparent, #0002 24%, #0005 46%, black 64%) }
 .film video { width: 136%; height: 100%; object-fit: cover; display: block;
   mask-image: linear-gradient(#0002, black 24%, black 72%, #0001) }
 .player { display: grid; grid-template-columns: auto minmax(215px, 24%) 1fr auto; align-items: center; gap: 20px; padding-bottom: clamp(32px, 5.5svh, 68px) }
@@ -143,7 +143,7 @@ footer a:hover { color: white }
   .search { width: 100%; order: -1 }
 }
 @media(min-width: 761px) and (max-width: 1040px) {
-  h1 { font-size: 9vw }
+  h1 { font-size: 8.2vw }
 }
 @media(min-width: 761px) and (max-height: 800px) {
   .intro p { margin: 22px 0 26px; font-size: 19px }
@@ -159,8 +159,8 @@ footer a:hover { color: white }
   .hero-inner { grid-template-rows: auto auto minmax(245px, 1fr) auto; min-height: max(780px, 100svh) }
   .hero .sky { opacity: .12 }
   .intro { padding: 38px 0 0; text-align: center; width: 100% }
-  h1 { font-size: clamp(63px, 13.4vw, 87px); line-height: .96 }
-  .intro p { margin: 19px auto 23px; font-size: 17px; max-width: 20em; text-wrap: balance }
+  h1 { margin-inline: auto; font-size: min(14vw, 87px); line-height: .96 }
+  .intro p { margin: 19px auto 23px; font-size: 17px; max-width: 20em }
   .actions { justify-content: center; gap: 10px }
   .cta { padding: 13px 24px; font-size: 16px }
   .github { width: 50px; height: 50px }
@@ -190,7 +190,6 @@ footer a:hover { color: white }
   .intro { padding-top: 26px }
 }
 @media(max-width: 350px) {
-  h1 { font-size: 17vw }
   .actions .cta { padding-inline: 15px }
 }
 @media(prefers-reduced-motion: reduce) {
@@ -208,13 +207,13 @@ footer a:hover { color: white }
   <img class="sky" alt="" src="{{image site/art/gr-flight.webp}}">
   <div class="wrap hero-inner">
     <header>
-      <a class="brand" href="#overview"><img class="icon" alt="">Phaseglass</a>
+      <a class="brand" href="#overview"><img class="icon" alt="Phaseglass"></a>
       <nav class="flex" aria-label="Main"><a href="#overview">Overview</a><a href="#lab">Inside the lab</a><a href="#catalog">Experiments</a></nav>
       <a class="secondary flex" href="{{download}}">Download<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></a>
     </header>
     <div class="intro">
-      <h1>Physics in<br>motion.</h1>
-      <p>A real-time physics lab for Mac. Explore {{total}} experiments, from a single photon to a pair of colliding galaxies.</p>
+      <h1>Phaseglass</h1>
+      <p>{{description}}</p>
       <div class="actions flex">
         <a class="cta" href="{{download}}"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
         <a class="github circle" href="https://github.com/jakiestfu/phaseglass" aria-label="View Phaseglass on GitHub" title="View Phaseglass on GitHub">
