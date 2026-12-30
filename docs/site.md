@@ -56,7 +56,17 @@ Configure the `mac-release` GitHub environment for the `main` branch only. Store
 
 To check a rotated signing identity without submitting to Apple or publishing, run `gh workflow run publish.yml --ref main -f signing_check=true`. For a failed submission, inspect the notarization step and use its submission ID with `xcrun notarytool log` under the same team. Correct the issue and rerun the workflow.
 
-To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip` and its SHA-256 checksum. On later pushes with the same version, it preserves the existing release. The deployment waits until the latest release contains the matching download.
+### In-app updates
+
+The release build includes [Sparkle 2](https://sparkle-project.org/documentation/) and asks permission for background checks. Automatic installation is opt-in. Use `scripts/package-mac.sh --updates --pages` to assemble an update-enabled test bundle under `target/release/distribution`. Standard local builds stay offline. The release bundle uses the Cargo version for both version fields, so each release must increase it.
+
+Keep the matching private key in `SPARKLE_PRIVATE_KEY` in the restricted `mac-release` environment and back it up separately. The app embeds only its public key. Preserve this identity for existing installs. Sparkle's [key rotation process](https://sparkle-project.org/documentation/eddsa-migration/) requires planning before changing keys. To upgrade the framework, update the version and SHA-256 in `scripts/fetch-sparkle.sh` and check the nested signing paths.
+
+Add short release notes in `scripts/releases/vX.Y.Z.html` as an HTML fragment. CI embeds them in the signed feed, signs the exact stapled archive and verifies both signatures before publishing. The feed at `https://jakiestfu.github.io/phaseglass/appcast.xml` always points to a versioned GitHub release. Site-only deploys copy the original signed feed unchanged.
+
+### Versioning
+
+To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip`, its SHA-256 checksum and `appcast.xml`. On later pushes with the same version, it preserves the existing release. The deployment waits until the latest release contains the matching download.
 
 Pages serves `target/pages/index.html` and a separate MP4. All download buttons use [the latest release asset](https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip). To preview this build, run `cargo run --release --locked --example homepage -- --pages`.
 

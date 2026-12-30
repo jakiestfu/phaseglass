@@ -13,7 +13,7 @@
 
 ![Newton’s prism on the native Mac optical bench, with the glass inspector and power spectrum](docs/newton.png)
 
-**Apple silicon · macOS 26 or later.** Unzip the download and move Phaseglass to Applications. Starting with v0.3.1, [Mac releases](https://github.com/jakiestfu/phaseglass/releases) are signed with Developer ID and notarized by Apple.
+**Apple silicon · macOS 26 or later.** Unzip the download and move Phaseglass to Applications. Install v0.4.0 manually once to get in-app updates. Choose **Phaseglass → Check for Updates…** or turn on automatic checks under **Update Settings**.
 
 ## Inside the lab
 

@@ -32,6 +32,9 @@ import SwiftUI
 
 struct PhaseglassApp: App {
   @StateObject private var studio = Studio()
+  #if PHASEGLASS_SPARKLE
+    @StateObject private var updates = AppUpdates()
+  #endif
   @AppStorage("phaseglassAppearance") private var appearance = 0
   private var colorScheme: ColorScheme? {
     #if DEBUG
@@ -69,6 +72,9 @@ struct PhaseglassApp: App {
     .windowStyle(.hiddenTitleBar)
     .defaultSize(width: 1370, height: 850)
     .commands {
+      #if PHASEGLASS_SPARKLE
+        CommandGroup(after: .appInfo) { updates.menu }
+      #endif
       CommandGroup(replacing: .newItem) {
         Button("Command Palette…") { studio.commandPalette = true }
           .keyboardShortcut("k").disabled(studio.panel != nil || studio.worlds.gallery)

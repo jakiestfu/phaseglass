@@ -39,6 +39,12 @@ sign() (
   identity=$(security find-identity -v -p codesigning "$keychain" |
     awk -v team="($APPLE_TEAM_ID)" '/"Developer ID Application: / && index($0, team) {print $2}')
   [[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || { echo "Expected one valid Developer ID Application identity for this team." >&2; exit 1; }
+  # Re-sign nested Sparkle code inside-out with our team before sealing the app.
+  local framework="$app/Contents/Frameworks/Sparkle.framework" component
+  for component in XPCServices/Downloader.xpc XPCServices/Installer.xpc Autoupdate Updater.app; do
+    codesign --force --sign "$identity" --options runtime --timestamp "$framework/Versions/B/$component"
+  done
+  codesign --force --sign "$identity" --options runtime --timestamp "$framework"
   codesign --force --sign "$identity" --options runtime --timestamp "$app"
   verify_signature "$app"
 )

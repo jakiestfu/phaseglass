@@ -338,17 +338,11 @@ fn main() {
         .lines()
         .collect::<Vec<_>>()
         .join(" ");
-    let signing = if pages {
-        "Signed with Developer ID and notarized by Apple."
-    } else {
-        "This local build is ad hoc signed. macOS may block it on first open."
-    };
     let mut page = fs::read_to_string("site/page.html.in")
         .unwrap()
         .replace("{{base}}", "https://jakiestfu.github.io/phaseglass/")
         .replace("{{description}}", &description)
         .replace("{{architecture}}", architecture)
-        .replace("{{signing}}", signing)
         .replace("{{version}}", env!("CARGO_PKG_VERSION"))
         .replace("{{total}}", &count.to_string());
     // Inline the artwork so the page works directly from disk.

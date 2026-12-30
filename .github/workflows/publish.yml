@@ -40,7 +40,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(uname -m)" = arm64
-          scripts/package-mac.sh --pages
+          scripts/package-mac.sh --updates --pages
           ditto -x -k site/Phaseglass.zip "$RUNNER_TEMP/check"
           codesign --verify --deep --strict "$RUNNER_TEMP/check/Phaseglass.app"
           version=$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/check/Phaseglass.app/Contents/Info.plist")
@@ -62,9 +62,12 @@ jobs:
           path: site/Phaseglass.zip
           if-no-files-found: error
           retention-days: 1
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: pages-content
           path: target/pages
+          if-no-files-found: error
+          retention-days: 1
 
   notarize:
     needs: build
@@ -89,6 +92,9 @@ jobs:
           codesign --verify --deep --strict "$app"
           test "v$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$TAG"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = local.phaseglass.optics
+          test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = "${TAG#v}"
+          test "$(plutil -extract SURequireSignedFeed raw "$app/Contents/Info.plist")" = true
+          test -f "$app/Contents/Frameworks/Sparkle.framework/Sparkle"
       - name: Sign with Developer ID and the hardened runtime
         env:
           APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
@@ -102,6 +108,15 @@ jobs:
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bash scripts/notarize-mac.sh notarize
+      - name: Fetch verified Sparkle release tools
+        if: ${{ !inputs.signing_check }}
+        run: echo "SPARKLE_TOOLS=$(bash scripts/fetch-sparkle.sh)/bin" >> "$GITHUB_ENV"
+      - name: Sign and verify the final ZIP and appcast
+        if: ${{ !inputs.signing_check }}
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: bash scripts/sign-update.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !inputs.signing_check }}
         with:
@@ -109,6 +124,7 @@ jobs:
           path: |
             ${{ runner.temp }}/Phaseglass.zip
             ${{ runner.temp }}/Phaseglass.zip.sha256
+            ${{ runner.temp }}/appcast.xml
           if-no-files-found: error
           retention-days: 7
 
@@ -134,7 +150,7 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           sha256sum -c Phaseglass.zip.sha256
-          gh release create "$TAG" Phaseglass.zip Phaseglass.zip.sha256 \
+          gh release create "$TAG" Phaseglass.zip Phaseglass.zip.sha256 appcast.xml \
               --target "$GITHUB_SHA" --latest --title "Phaseglass $TAG" \
               --notes 'For Apple silicon Macs running macOS 26 or later. Download Phaseglass.zip, unzip it and move Phaseglass.app to Applications.
 
@@ -154,6 +170,21 @@ jobs:
             sleep 5
           done
           exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pages-content
+          path: pages
+      - name: Include the signed feed on every deployment, including site-only changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          gh release download "$TAG" --pattern appcast.xml --dir pages
+          grep -Fq "releases/download/$TAG/Phaseglass.zip" pages/appcast.xml
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: pages
 
   pages:
     needs: release

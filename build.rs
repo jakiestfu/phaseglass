@@ -34,6 +34,14 @@ fn main() {
         "-o",
     ])
     .arg(out.join("libPhaseglass.a"));
+    println!("cargo:rerun-if-env-changed=PHASEGLASS_SPARKLE_DIR");
+    if let Some(dir) = env::var_os("PHASEGLASS_SPARKLE_DIR") {
+        let dir = PathBuf::from(dir).canonicalize().expect("Sparkle SDK");
+        cmd.args(["-DPHASEGLASS_SPARKLE", "-F"]).arg(&dir);
+        println!("cargo:rustc-link-search=framework={}", dir.display());
+        println!("cargo:rustc-link-arg-bin=phaseglass=-Wl,-framework,Sparkle");
+        println!("cargo:rustc-link-arg-bin=phaseglass=-Wl,-rpath,@executable_path/../Frameworks");
+    }
     if env::var("PROFILE").unwrap() == "release" {
         cmd.arg("-O");
     } else {
