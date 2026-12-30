@@ -70,6 +70,12 @@ struct PhaseglassApp: App {
     .defaultSize(width: 1370, height: 850)
     .commands {
       CommandGroup(replacing: .newItem) {
+        Button("Command Palette…") { studio.commandPalette = true }
+          .keyboardShortcut("k").disabled(studio.panel != nil || studio.worlds.gallery)
+        Button("Copy Experiment Link") { studio.copyExperimentLink() }
+          .keyboardShortcut("c", modifiers: [.command, .shift]).disabled(studio.atHome)
+        Button("Open Link from Clipboard") { studio.pasteExperimentLink() }
+        Divider()
         Button("Home") { studio.showHome() }.keyboardShortcut("1")
         Button(studio.inWorlds ? "Back to Lab" : "Simulations…") {
           studio.monitor.pause(studio)
@@ -79,8 +85,15 @@ struct PhaseglassApp: App {
           studio.presenting = false
           studio.searching = true
         }.keyboardShortcut("f")
+        Button("New Bench") {
+          studio.inWorlds = false
+          studio.clear()
+        }.keyboardShortcut("n")
+        Button("Projects…") {
+          studio.inWorlds = false
+          studio.projects()
+        }.keyboardShortcut("j")
         if !studio.inWorlds {
-          Button("New Bench") { studio.clear() }.keyboardShortcut("n")
           Button("Open…") { studio.chooseFile() }.keyboardShortcut("o")
           Button("Save As…") { studio.save() }.keyboardShortcut("s").disabled(studio.atHome)
           Divider()
@@ -92,8 +105,7 @@ struct PhaseglassApp: App {
           Button("Time Machine…") {
             studio.monitor.pause(studio)
             studio.panel = .timeline
-          }.keyboardShortcut("k").disabled(studio.atHome || studio.study == nil)
-          Button("Projects…") { studio.projects() }.keyboardShortcut("j")
+          }.keyboardShortcut("k", modifiers: [.command, .shift]).disabled(studio.atHome || studio.study == nil)
           Button("Explore Parameters…") { studio.explore() }.keyboardShortcut("e").disabled(
             studio.atHome || studio.study == nil)
         } else {
@@ -107,6 +119,9 @@ struct PhaseglassApp: App {
           Button("Redo") { studio.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
             .disabled(studio.future.isEmpty)
         }
+      }
+      CommandMenu("Lab") {
+        LabActions(s: studio, tools: studio.tools).disabled(studio.atHome)
       }
       CommandGroup(after: .toolbar) {
         Picker("Appearance", selection: $appearance) {
@@ -243,6 +258,9 @@ private struct Workspace: View {
           bench
         }
       }
+      .overlay(alignment: .top) {
+        if !s.atHome { InstrumentStrip(tools: s.tools) }
+      }
       .overlay(alignment: .bottomLeading) {
         if !s.atHome && !s.presenting {
           FrameRate()
@@ -258,7 +276,9 @@ private struct Workspace: View {
         set: { if !s.atHome { s.inspector = $0 } })
       ) {
         Group {
-          if s.inWorlds {
+          if s.showingPhysics {
+            PhysicsGuide(s: s, player: s.worlds)
+          } else if s.inWorlds {
             WorldInspector(p: s.worlds)
           } else if let study = s.study, let setup = s.document.setup {
             StudyInspector(lab: study, initial: setup, monitor: s.monitor).id(study.key)
@@ -278,6 +298,11 @@ private struct Workspace: View {
       transaction.animation = nil
       transaction.disablesAnimations = true
     }
+    .sheet(isPresented: $s.commandPalette, onDismiss: {
+      let command = s.pendingCommand
+      s.pendingCommand = nil
+      command?()
+    }) { CommandPalette(s: s) }
     .sheet(item: $s.panel) { panel in
       switch panel {
       case .network: NetworkEditor(net: s.network).environmentObject(s)
@@ -305,11 +330,11 @@ private struct Workspace: View {
         s.inspector = false
       } else {
         columns = s.searching ? .all : previousColumns
-        s.inspector = hadInspector
+        s.inspector = hadInspector || s.showingPhysics
       }
     }
     .onExitCommand {
-      if s.presenting { s.presenting = false } else if !s.inWorlds && !s.atHome { s.select(nil) }
+      if s.tools.active != nil { s.tools.active = nil } else if s.presenting { s.presenting = false } else if !s.inWorlds && !s.atHome { s.select(nil) }
     }
     .onOpenURL {
       if $0.isFileURL {
@@ -331,6 +356,8 @@ private struct Workspace: View {
   }
   var options: some View {
     Menu {
+      LabActions(s: s, tools: s.tools)
+      Divider()
       if !s.isWave && s.study == nil {
         Toggle("Fresnel Reflections", isOn: $s.reflections)
         Toggle("Component Labels", isOn: $s.labels)
@@ -361,7 +388,7 @@ private struct Workspace: View {
       if !s.isWave && s.study == nil {
         Menu {
           ForEach(Kind.allCases.filter { $0 != .doubleSlit }, id: \.self) { kind in
-            Button(kind.title, systemImage: kind.symbol) { s.placing = kind }
+            Button(kind.title, systemImage: kind.symbol) { s.measurements.active = nil; s.placing = kind }
           }
         } label: {
           Label("Add component", systemImage: "plus")
@@ -413,6 +440,7 @@ private struct Workspace: View {
         }
     )
     .background { BenchIllumination() }
+    .overlay { MeasurementLayer(tools: s.measurements, bench: true) }
     .overlay(alignment: .bottom) {
       PulseStatus(studio: s).padding(.bottom, 78).allowsHitTesting(false)
     }

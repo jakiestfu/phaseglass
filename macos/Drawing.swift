@@ -32,8 +32,7 @@ private func gradient(_ colors: [CGColor]) -> CGGradient {
 
 extension BenchView {
   func drawGrid(_ cg: CGContext) {
-    var spacing = pow(10, ceil(log10(19 / factor))) * factor
-    if spacing > 95 { spacing /= 5 } else if spacing > 48 { spacing /= 2 }
+    let spacing = measureSpace.spacing
     let origin = screen(.zero)
     let color = gray(dark ? 1 : 0, 0.085)
     for x in stride(

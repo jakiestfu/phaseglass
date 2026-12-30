@@ -51,7 +51,7 @@ struct StudySetup: Codable, Equatable, Sendable {
   var comparison: LightSpectrum?
 }
 struct Study: Decodable {
-  let key, name, group, symbol, hint, model: String
+  let key, name, group, symbol, hint, model, renderer: String
   let controls: [Parameter]
   let modes: [String]
   let drag_axes: Bool
@@ -320,7 +320,7 @@ struct StudyInspector: View {
 
 // Rebuilding every slider, formatter and context menu for one changing
 // parameter stalls the main thread during a sweep. Only refresh changed rows.
-private struct StudySlider: View, Equatable {
+struct StudySlider: View, Equatable {
   let s: Studio
   let study: String
   let stage: Int?
@@ -519,6 +519,20 @@ struct StudyPane<Controls: View>: View {
     }
     s.adjust(next)
   }
+  private func togglePlay() {
+    if monitor.playing {
+      monitor.pause(s)
+    } else {
+      let low = tools.low ?? control.min
+      let high = tools.high ?? control.max
+      s.beginEdit()
+      if value >= high || value < low {
+        direction = 1
+        set(low)
+      }
+      monitor.playing = true
+    }
+  }
   private var playback: some View {
     HStack(spacing: 10) {
       Menu {
@@ -564,18 +578,7 @@ struct StudyPane<Controls: View>: View {
         monitor.playing ? "Pause" : "Play",
         systemImage: monitor.playing ? "pause.fill" : "play.fill"
       ) {
-        if monitor.playing {
-          monitor.pause(s)
-        } else {
-          let low = tools.low ?? control.min
-          let high = tools.high ?? control.max
-          s.beginEdit()
-          if value >= high || value < low {
-            direction = 1
-            set(low)
-          }
-          monitor.playing = true
-        }
+        togglePlay()
       }.keyboardShortcut(.space, modifiers: [])
       Button("Step forward", systemImage: "forward.frame.fill") {
         monitor.pause(s)
@@ -768,6 +771,7 @@ struct StudyPane<Controls: View>: View {
       await Task.yield()
       if !Task.isCancelled { controlsReady = true }
     }
+    .onReceive(s.playbackCommand) { togglePlay() }
     .task(id: monitor.playing) { await play() }
   }
 }

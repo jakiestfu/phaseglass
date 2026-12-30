@@ -87,7 +87,7 @@ struct TimelineButton: View {
     }.foregroundStyle(timeline.recording ? Color.red : Color.primary)
       .help(
         timeline.recording
-          ? "Stop recording and view timeline (⌘K)" : "Time Machine and rendering (⌘K)")
+          ? "Stop recording and view timeline (⇧⌘K)" : "Time Machine and rendering (⇧⌘K)")
   }
 }
 struct SceneButtons: View {
@@ -212,6 +212,10 @@ struct StudyCanvas: View {
         style: s.technical ? Grade.technical : tools.grade)
     }
   }
+  // Store pan in fractions of the unscaled viewport for resizing and shared setups.
+  func panOffset(_ size: CGSize) -> CGSize {
+    panning(size, CGSize(width: tools.offset.width * size.width, height: tools.offset.height * size.height))
+  }
   func panning(_ size: CGSize, _ d: CGSize) -> CGSize {
     let x = size.width * (tools.zoom - 1) / 2
     let y = size.height * (tools.zoom - 1) / 2
@@ -220,7 +224,7 @@ struct StudyCanvas: View {
   func manipulate(_ size: CGSize) -> some Gesture {
     DragGesture(minimumDistance: 0).onChanged { event in
       guard size.width > 0 && size.height > 0 else { return }
-      let off = panning(size, tools.offset)
+      let off = panOffset(size)
       @MainActor func unit(_ pt: CGPoint) -> CGPoint {
         CGPoint(
           x: max(0, min(1, 0.5 + ((pt.x - off.width) / size.width - 0.5) / tools.zoom)),
@@ -253,11 +257,12 @@ struct StudyCanvas: View {
         return
       }
       if intent == "pan" {
-        tools.offset = panning(
+        let shift = panning(
           size,
           CGSize(
             width: originalOffset.width + event.translation.width,
             height: originalOffset.height + event.translation.height))
+        tools.offset = CGSize(width: shift.width / size.width, height: shift.height / size.height)
         return
       }
       guard var next = drag else { return }
@@ -330,7 +335,7 @@ struct StudyCanvas: View {
   var body: some View {
     GeometryReader { proxy in
       let size = proxy.size
-      let delta = panning(size, tools.offset)
+      let delta = panOffset(size)
       ZStack {
         Color(red: 0.018, green: 0.024, blue: 0.04)
         // Subscribe the Metal view before the first result arrives.
@@ -367,9 +372,10 @@ struct StudyCanvas: View {
             tools.zoom = min(5, max(1, (startZoom ?? 1) * event.magnification))
           }.onEnded { _ in
             startZoom = nil
-            tools.offset = panning(size, tools.offset)
+            tools.offset = panning(CGSize(width: 1, height: 1), tools.offset)
           }
         )
+        .overlay { MeasurementLayer(tools: s.measurements, zoom: tools.zoom, delta: delta) }
         .accessibilityLabel(lab.name + " simulation")
     }
   }

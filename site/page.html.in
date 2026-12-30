@@ -399,7 +399,8 @@ footer a:hover { color: white }
         <div class="kicker"></div>
         <a class="open-app" hidden>Open in Phaseglass</a>
       </div>
-      <div class="app-help" hidden>Requires Phaseglass 0.2.2 or later. <a href="{{download}}">Download for Mac</a></div>
+      <div class="app-help shared-help" hidden>Shared setup · Open this link in Phaseglass 0.3 or later on Mac to load the saved settings. Catalog images and values show the default preset. <a href="{{download}}">Download for Mac</a></div>
+      <div class="app-help install-help" hidden>Requires Phaseglass 0.2.2 or later. <a href="{{download}}">Download for Mac</a></div>
       <h3 id="detail-title" aria-live="polite"></h3>
       <p id="detail-hint"></p>
       <table aria-label="Adjustable parameters" hidden>
@@ -499,7 +500,8 @@ const dialog = $('dialog');
 const number = n => String(n).padStart(2, '0');
 const openApp = $('.open-app');
 const mac = /Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2;
-openApp.onclick = () => { $('.app-help').hidden = false; };
+let shared;
+openApp.onclick = () => { $('.install-help').hidden = !$('.shared-help').hidden; };
 const art = $('.detail-art');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let slides, slideIndex, revision = 0;
@@ -573,10 +575,14 @@ function showSlide(index) {
     details.animate([{opacity: .62, transform: 'translateX(' + direction * 6 + 'px)'},
       {opacity: 1, transform: 'none'}], {duration: 160, easing: 'ease-out'});
   }
-  $('.app-help').hidden = true;
+  const setup = shared && item.appURL === shared.route;
+  $('.install-help').hidden = true;
+  $('.shared-help').hidden = !setup;
+  openApp.textContent = setup ? 'Open shared setup' : 'Open in Phaseglass';
+  $('#previous-slide').disabled = $('#next-slide').disabled = slides.length < 2;
   openApp.hidden = !mac || !item.appURL;
   if (openApp.hidden) openApp.removeAttribute('href');
-  else openApp.href = item.appURL;
+  else openApp.href = setup ? shared.url : item.appURL;
   $('dialog .kicker').textContent = item.group;
   $('#detail-title').textContent = item.name;
   $('#detail-hint').textContent = item.hint;
@@ -698,6 +704,25 @@ function render() {
 }
 query.oninput = render;
 render();
+
+// Keep the setup in the fragment. Only a user click may launch an allowlisted app route.
+function showSharedSetup() {
+  shared = null;
+  const match = /^#(open\/[a-z]+\/[a-z0-9-]+)\/v1\/([a-zA-Z0-9_-]{1,16384})$/.exec(location.hash);
+  if (!match) return;
+  const route = 'phaseglass://' + match[1];
+  const custom = {name: 'Custom optical bench', group: 'Optical benches', appURL: 'phaseglass://open/bench/custom',
+    hint: 'Open the bench in Phaseglass to inspect its components and light paths.'};
+  for (const [label, items] of [...sections, ['Shared bench', [custom]]]) {
+    const index = items.findIndex(item => item.appURL === route);
+    if (index === -1) continue;
+    shared = {route, url: route + '/v1/' + match[2]};
+    openSlides(items, index, label);
+    break;
+  }
+}
+window.addEventListener('hashchange', showSharedSetup);
+showSharedSetup();
 </script>
 <script>
 'use strict';

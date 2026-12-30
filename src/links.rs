@@ -1,5 +1,5 @@
 //! The website and the Mac app share a closed set of experiment URLs.
-//! A link can select a catalog entry, never a file, command or user-supplied setup.
+//! The app validates optional setup fragments separately from these routes.
 use crate::labs::LABS;
 use std::collections::BTreeMap;
 

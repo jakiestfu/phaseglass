@@ -19,7 +19,7 @@ Each scalar wire sends one value with a matching nonempty unit label and an opti
 
 ![Time Machine showing the accretion disk](timeline.png)
 
-Open **Accretion disk**, press ⌘K, then play or drag the timeline. The initial track sweeps the first parameter. Choose **Record edits**, rotate the scene, change the tilt and press ⌘K to stop. The recording stores up to 600 setups. **Branch** copies the track through the playhead and compares it with the original. Use **Apply frame**, edit the study, reopen the timeline and choose **Append current** to extend that branch.
+Open **Accretion disk**, press ⇧⌘K, then play or drag the timeline. The initial track sweeps the first parameter. Choose **Record edits**, rotate the scene, change the tilt and press ⇧⌘K to stop. The recording stores up to 600 setups. **Branch** copies the track through the playhead and compares it with the original. Use **Apply frame**, edit the study, reopen the timeline and choose **Append current** to extend that branch.
 
 Keys have equal spacing. A clip’s duration controls presentation time. Interpolation changes numerical inputs and recalculates the simulation. Drawings and display modes change at keys. Reverse playback revisits earlier configurations. Comparison aligns tracks by fractional progress. **Save tracks** and **Open tracks** use a separate JSON file. Regular RON saves keep the current study, including its drawings.
 

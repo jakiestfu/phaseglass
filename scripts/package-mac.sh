@@ -43,7 +43,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 # Keep Home instant and offline without shipping the full website catalog.
-for image in bench-newton-s-prism simulation-gr-kerr study-dendrite; do
+for image in bench-newton-s-prism simulation-gr-kerr study-dendrite study-nebula; do
   cp "site/media/previews/$image.webp" "$app/Contents/Resources/"
 done
 # AppKit displays this resource in the standard About panel.

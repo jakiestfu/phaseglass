@@ -132,7 +132,13 @@ struct Document {
 
 @MainActor final class Studio: ObservableObject {
   @Published var inWorlds = false {
-    didSet { if inWorlds && atHome { atHome = false } }
+    didSet {
+      if inWorlds && atHome { atHome = false }
+      if oldValue != inWorlds {
+        measurements.active = nil
+        worlds.measurements.active = nil
+      }
+    }
   }
   @Published var atHome = false
   private(set) var resumeLive: Bool?
@@ -140,6 +146,7 @@ struct Document {
     guard !atHome else { return }
     monitor.pause(self)
     presenting = false
+    tools.active = nil
     resumeLive = inWorlds
     inWorlds = false
     atHome = true
@@ -150,6 +157,13 @@ struct Document {
     atHome = false
   }
   let worlds = WorldPlayer()
+  let measurements = Measurements()
+  var tools: Measurements { inWorlds ? worlds.measurements : measurements }
+  var benchCenter: CGPoint?
+  var pendingCommand: (() -> Void)?
+  @Published var commandPalette = false
+  @Published var showingPhysics = false
+  let playbackCommand = PassthroughSubject<Void, Never>()
   let network = Network()
   let timeline = SequenceStudio()
   @Published var panel: StudioPanel?
@@ -317,6 +331,7 @@ struct Document {
       sceneTools.resetCamera()
       return
     }
+    benchCenter = nil
     if zoom != 1 { zoom = 1 }
     cameraReset &+= 1
   }
@@ -374,7 +389,15 @@ struct Document {
     document.items.remove(at: i)
     trace()
   }
+  func loadSharedBench(_ items: [Item], lab: Int?, center: CGPoint?, magnification: Double) {
+    record()
+    replace(Document(lab: lab, items: items, baseline: items))
+    benchCenter = center
+    zoom = magnification
+    cameraReset &+= 1
+  }
   private func replace(_ next: Document) {
+    measurements.reset()
     if atHome { atHome = false }
     let reuseCanvas = study == nil && !isWave && !inWorlds
     if next.setup == nil && presenting { presenting = false }

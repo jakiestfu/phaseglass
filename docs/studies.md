@@ -6,6 +6,14 @@ On macOS, pick a parameter in the playback menu and press Space. Scrub with the 
 
 The inspector explains each approximation. Colors, line widths, projected depth, exposure and glow are for visualization. Compare the computed readouts for quantitative results. Use the **Luminous / Technical** dropdown to switch rendering modes (⇧⌘T on Mac). Rust supplies a 960 × 480 linear field and continuous stroke geometry. Metal draws paths on a 1920 × 960 surface and filters the light before reducing each bloom level. The portable app uses the CPU renderer. Save a study as RON to preserve the parameter values and display mode. The ordered values follow the controls in [the catalog](../crates/studies/src/catalog.rs). A study is distinct from a component-list bench.
 
+## Measuring a scene
+
+On Mac press **⌘K** to search for a tool, or use **Lab → Measure & Annotate**. Drag a ruler between points. For an angle, click the vertex followed by a point on each ray. With Annotation, click where you want the label, type up to 80 characters and press **Return** to save it. **Esc** cancels the edit. **Done** or **Esc** returns to the scene without clearing marks. The strip can undo a point, remove the last mark or clear all marks.
+
+The optical bench reports millimeters in the bench plane. Its snap grid also aligns components during placement and dragging. Other rulers show projected distances as a percentage of image width. Angles are measured in the displayed plane. In live 3D scenes the overlay stays on the image as the camera moves. Pause first to compare a single frame. Use the inspector for physical quantities in magnified, projected and schematic scenes.
+
+Choose **Lab → Physics Guide** for the idea behind the experiment and a prediction to test. In studies and live simulations, use the slider under **Try it** to test the prediction. The sliders menu beside it lets you pick another parameter. Expand **Model and limits** to see the assumptions, or follow the source link to read the calculation. **Controls** returns to the inspector. [Share a setup](site.md#shared-setups) to preserve your annotations.
+
 ## Light & Matter
 
 [Explore 24 atomic, molecular, astronomical and semiconductor studies](light-matter.md). Follow the same spectrum from a glowing gas to a photodiode or compare the signatures of atoms in a stellar atmosphere.

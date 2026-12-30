@@ -81,6 +81,9 @@ extension Item {
   func world(_ p: CGPoint) -> CGPoint {
     center + (p - CGPoint(x: bounds.midX, y: bounds.midY)) * (1 / factor)
   }
+  var measureSpace: MeasureSpace {
+    MeasureSpace(origin: screen(.zero), x: factor, y: factor, bench: true)
+  }
   func handle(_ e: Item) -> CGPoint { screen(e.at) - e.tangent * (max(16, e.height * factor) + 26) }
   func sync() {
     if studio.cameraReset != reset || bounds.size != previous { fit() }
@@ -97,7 +100,7 @@ extension Item {
       }
     }
     if r.isNull { r = CGRect(x: -0.4, y: -0.24, width: 0.8, height: 0.48) }
-    center = CGPoint(x: r.midX, y: r.midY)
+    center = studio.benchCenter ?? CGPoint(x: r.midX, y: r.midY)
     scale = max(
       0.5,
       min((bounds.width - padding.width) / max(0.45, r.width),
@@ -160,7 +163,7 @@ extension Item {
     window?.makeFirstResponder(self)
     let p = point(event)
     if let kind = studio.placing {
-      studio.place(kind, at: world(p))
+      studio.place(kind, at: measureSpace.point(p, snap: studio.measurements.snap))
       return
     }
     studio.beginEdit()
@@ -181,6 +184,7 @@ extension Item {
     case .pan(let start):
       didPan = true
       center = center - (p - start) * (1 / factor)
+      studio.benchCenter = center
       drag = .pan(p)
     case .turn(let i):
       studio.edit(i) { e in
@@ -188,7 +192,7 @@ extension Item {
         e.angle = atan2(d.x, -d.y)
       }
     case .move(let i, let offset):
-      let xy = world(p) + offset
+      let xy = measureSpace.point(p + offset * factor, snap: studio.measurements.snap)
       studio.edit(i) {
         $0.x = xy.x
         $0.y = xy.y
@@ -211,6 +215,7 @@ extension Item {
     let before = world(p)
     studio.changeZoom(by)
     center = center + before - world(p)
+    studio.benchCenter = center
     needsDisplay = true
   }
   override func magnify(with event: NSEvent) { zoom(event, 1 + event.magnification) }
@@ -233,6 +238,8 @@ extension Item {
 
     guard let s = studio, let cg = NSGraphicsContext.current?.cgContext else { return }
     if previous != bounds.size || reset != s.cameraReset { fit() }
+    let projection = measureSpace
+    if s.measurements.projection != projection { s.measurements.projection = projection }
     if s.technical { drawGrid(cg) }
     for (i, e) in s.document.items.enumerated() { drawPart(cg, e, i, s.document.selected == i) }
     let rays = renderer.draw(cg, view: self, studio: s)
@@ -269,7 +276,7 @@ extension Item {
     }
     if let p = pointer, drag == nil {
       if let kind = s.placing {
-        let xy = world(p)
+        let xy = measureSpace.point(p, snap: s.measurements.snap)
         var e = Item(kind: kind, x: xy.x, y: xy.y)
         if kind == .guide { e.size = 0.35 }
         if kind == .splitter || kind == .mirror { e.angle = .pi / 4 }

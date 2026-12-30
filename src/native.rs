@@ -216,6 +216,13 @@ fn request(
             let info = if command == "diskFrame" { world_session().disk_frame(r) } else { studies::worlds::Session::default().disk_frame(r) };
             return Ok(json!(info.ok_or("Invalid disk configuration")?).to_string())
         }
+        "validateWorld" => {
+            let config = serde_json::from_str(data).map_err(|_| "Invalid simulation setup")?;
+            if !studies::worlds::valid(&config) {
+                return Err("Invalid simulation settings".into());
+            }
+            return Ok(json!(config).to_string())
+        }
         "saveWorld"=>return Ok(json!(world_session().save()?).to_string()),
         "openWorld"=>return Ok(json!(world_session().load(data)?).to_string()),
         "catalog" => return Ok(json!({

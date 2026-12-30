@@ -69,6 +69,8 @@ struct WorldWorkspace: View {
           studio.presenting = true
         }.help("Present simulation (⇧⌘P). Escape to return.")
         Menu {
+          LabActions(s: studio, tools: player.measurements)
+          Divider()
           Button(pinned(player.lab) ? "Remove Favorite" : "Add Favorite", systemImage: "star") {
             toggle(player.lab)
           }
@@ -112,7 +114,7 @@ struct WorldWorkspace: View {
           )
           .allowsHitTesting(false)
         }
-        interaction(size)
+        interaction(size).overlay { MeasurementLayer(tools: player.measurements) }
       }.frame(width: bounds.width, height: bounds.height)
     }
   }
@@ -280,6 +282,60 @@ struct WorldInspector: View {
   }
 }
 
+struct SimulationParameter: View {
+  @ObservedObject var p: WorldPlayer
+  let key: String
+  let i: Int
+  let control: Parameter
+  private var value: Binding<Double> {
+    Binding(
+      get: { p.config.key == key && p.config.values.indices.contains(i) ? p.config.values[i] : 0 },
+      set: {
+        if p.config.key == key && p.config.values.indices.contains(i) {
+          if (p.lab.id.hasPrefix("pulse-") && i == 6) || (p.lab.id.hasPrefix("wave-") && i == 0)
+            || (p.lab.id.hasPrefix("fel-") && i == 5)
+          {
+            p.running = false
+          }
+          p.config.values[i] = $0
+        }
+      })
+  }
+
+  var body: some View {
+    SimulationDial(
+      p: p, title: control.name, value: value, range: control.min...control.max, step: control.step)
+  }
+}
+
+private struct SimulationDial: View {
+  @ObservedObject var p: WorldPlayer
+  let title: String
+  let value: Binding<Double>
+  let range: ClosedRange<Double>
+  let step: Double
+  var body: some View {
+    VStack(spacing: 2) {
+      HStack {
+        Text(title)
+        Spacer()
+        Text(value.wrappedValue.formatted(.number.precision(.fractionLength(0...3))))
+          .foregroundStyle(.secondary).monospacedDigit()
+      }
+      // Asking NSSlider for discrete ticks scales layout cost with the
+      // number of steps. Snap edits without creating thousands of marks.
+      Slider(
+        value: Binding(
+          get: { value.wrappedValue },
+          set: { x in
+            let snapped = range.lowerBound + step * ((x - range.lowerBound) / step).rounded()
+            value.wrappedValue = min(range.upperBound, max(range.lowerBound, snapped))
+          }), in: range, onEditingChanged: { p.adjusting = $0 }
+      ).labelsHidden().controlSize(.small).accessibilityLabel(title)
+    }
+  }
+}
+
 private struct SimulationParameters: View {
   @EnvironmentObject var studio: Studio
   @ObservedObject var p: WorldPlayer
@@ -322,7 +378,7 @@ private struct SimulationParameters: View {
         }
         Section("Parameters") {
           ForEach(Array(p.lab.controls.enumerated()), id: \.offset) { i, a in
-            dial(a.name, value(i), a.min...a.max, a.step)
+            SimulationParameter(p: p, key: p.lab.id, i: i, control: a)
           }
           Button("Restore preset") { p.select(p.lab) }
         }
@@ -335,41 +391,10 @@ private struct SimulationParameters: View {
       }.padding(.horizontal, 16).padding(.vertical, 12)
     }.id(p.lab.id)
   }
-  private func value(_ i: Int) -> Binding<Double> {
-    Binding(
-      get: { p.config.values.indices.contains(i) ? p.config.values[i] : 0 },
-      set: {
-        if p.config.values.indices.contains(i) {
-          if (p.lab.id.hasPrefix("pulse-") && i == 6) || (p.lab.id.hasPrefix("wave-") && i == 0)
-            || (p.lab.id.hasPrefix("fel-") && i == 5)
-          {
-            p.running = false
-          }
-          p.config.values[i] = $0
-        }
-      })
-  }
   private func dial(
     _ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ step: Double = 0.01
   ) -> some View {
-    VStack(spacing: 2) {
-      HStack {
-        Text(title)
-        Spacer()
-        Text(value.wrappedValue.formatted(.number.precision(.fractionLength(0...3))))
-          .foregroundStyle(.secondary).monospacedDigit()
-      }
-      // Asking NSSlider for discrete ticks scales layout cost with the
-      // number of steps. Snap edits without creating thousands of marks.
-      Slider(
-        value: Binding(
-          get: { value.wrappedValue },
-          set: { x in
-            let snapped = range.lowerBound + step * ((x - range.lowerBound) / step).rounded()
-            value.wrappedValue = min(range.upperBound, max(range.lowerBound, snapped))
-          }), in: range, onEditingChanged: { p.adjusting = $0 }
-      ).labelsHidden().controlSize(.small).accessibilityLabel(title)
-    }
+    SimulationDial(p: p, title: title, value: value, range: range, step: step)
   }
   @State private var driver = 0
   @State private var target = 0

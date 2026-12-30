@@ -115,7 +115,9 @@ struct WorldFrame: Decodable {
     config = catalog[0].preset
     tool = catalog[0].tools[0]
   }
-  func select(_ l: WorldLab, custom: WorldConfig? = nil) {
+  let measurements = Measurements()
+  func select(_ l: WorldLab, custom: WorldConfig? = nil, restart: Bool = false) {
+    measurements.reset()
     adjusting = false
     generation += 1
     sweep = 0
@@ -129,7 +131,7 @@ struct WorldFrame: Decodable {
     tool = l.tools[0]
     frame = nil
     picture = nil
-    fresh = custom == nil
+    fresh = custom == nil || restart
     pending = []
     backwards = 0
     forward = 0

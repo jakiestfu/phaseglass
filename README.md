@@ -8,6 +8,7 @@
   · <a href="https://jakiestfu.github.io/phaseglass/">Watch the reel</a>
   · <a href="#build-from-source">Build from source</a>
   · <a href="docs/performance.md">Benchmark guide</a>
+  · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 ![Newton’s prism on the native Mac optical bench, with the glass inspector and power spectrum](docs/newton.png)
@@ -28,6 +29,8 @@ Explore **245 experiments across 12 topics** on Mac, from quantum physics to the
 
 <details>
 <summary>Finding and navigating experiments</summary>
+
+In the Mac app, press **⌘K** to find an experiment or run an action. Use **Lab → Physics Guide** for the equation, model limits and references. **Lab → Measure & Annotate** adds rulers, angles, notes and grid snapping. **⇧⌘C** copies a [shareable setup](docs/site.md#shared-setups). Time Machine is **⇧⌘K**.
 
 On Mac, start on **Home** to try a featured experiment, open a file or return to a recent experiment. Press **⌘1** to go Home and **Resume** to return to the current workspace. Choose **Open in Phaseglass** in a [catalog preview](https://jakiestfu.github.io/phaseglass/#catalog) to launch that experiment in the installed app (0.2.2 or later).
 
@@ -70,6 +73,7 @@ The [download page and video](docs/site.md) also require Python 3, FFmpeg with l
 
 | Task | Command |
 | --- | --- |
+| Compare [visual baselines](CONTRIBUTING.md#visual-regressions) | `cargo test --release --locked -p studies --test visual` |
 | Run the workspace tests | `cargo test --workspace --locked` |
 | Test the portable app | `cargo test --locked --features portable` |
 | Check formatting and lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
@@ -91,6 +95,7 @@ Run `cargo run --locked -- --previews` with one of these options on Mac. Set `PH
 
 | Option | Coverage |
 | --- | --- |
+| `--features` | Shared setups, guide coverage, keyboard navigation and measurement tools. Saves native previews in `target/review-*.png` |
 | `--phases` | Native workflows and field solver comparison |
 | `--workspace-layout` | Shared FPS readout and compact controls |
 | `--library` | Catalog search, app links and workspace switching. Add `--home` to test Home and sidebar disclosures |
@@ -108,6 +113,10 @@ Run `cargo run --locked -- --previews` with one of these options on Mac. Set `PH
 Run `cargo run --release --locked -- --benchmark-drag` for prism timings or `cargo run --release --locked -- --benchmark-accelerator` for RF sweeps. Append `--dense` to the prism command for extra rays and reflections.
 
 </details>
+
+## Contributing
+
+[Build your first experiment](CONTRIBUTING.md#your-first-experiment-in-15-minutes) with a mirror, a laser and four numbers.
 
 ## License
 

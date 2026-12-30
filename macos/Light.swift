@@ -19,9 +19,10 @@ struct RayPath {
   #if DEBUG
     // Headless bench previews use the same beam reconstruction and bloom as the live view.
     func snapshot(_ context: CGContext, view: BenchView, width: Int) -> CGImage? {
+      let height = Int(ceil(view.bounds.height * 2))
       guard let metal else { return nil }
       let desc = MTLTextureDescriptor.texture2DDescriptor(
-        pixelFormat: .bgra8Unorm, width: width, height: width / 2, mipmapped: false)
+        pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
       desc.storageMode = .shared
       desc.usage = .renderTarget
       guard let texture = metal.device.makeTexture(descriptor: desc) else { return nil }
@@ -30,12 +31,12 @@ struct RayPath {
       view.wantsLayer = true
       _ = draw(context, view: view, studio: view.studio)
       guard accelerated, let overlay = CGContext(
-        data: nil, width: width, height: width / 2, bitsPerComponent: 8, bytesPerRow: width * 4,
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
         space: CGColorSpace(name: CGColorSpace.sRGB)!,
         bitmapInfo: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue)
       else { return nil }
       texture.getBytes(overlay.data!, bytesPerRow: width * 4,
-        from: MTLRegionMake2D(0, 0, width, width / 2), mipmapLevel: 0)
+        from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
       return overlay.makeImage()
     }
   #endif

@@ -13,6 +13,11 @@ import SwiftUI
     }
     window.setContentSize(NSSize(width: 1370, height: 850))
     window.center()
+    if CommandLine.arguments.contains("--features") {
+      do { try await previewFeatures(studio, window) }
+      catch { print("Feature check failed", error); exit(1) }
+      exit(0)
+    }
     if CommandLine.arguments.contains("--library") {
       let index = studio.experimentIndex
       let count = studio.catalog.experiments.count + studio.catalog.studies.count + studio.worlds.labs.count

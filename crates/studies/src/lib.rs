@@ -50,6 +50,8 @@ pub struct Study {
     pub modes: &'static [&'static str],
     /// Map horizontal and upward drags to the first two controls.
     pub drag_axes: bool,
+    /// Source path used by the guide to link to this model.
+    pub renderer: &'static str,
     #[serde(skip)]
     render: fn(&Setup) -> Frame,
 }
@@ -307,6 +309,7 @@ macro_rules! lab {
     Study {
         key: stringify!($key), group: $group, name: $name, symbol: $icon,
         hint: $hint, model: $model, drag_axes: false,
+        renderer: stringify!($render),
         render: renderer!($($kind)? , $render),
         modes: &[$($mode),+],
         controls: &[$(Control {

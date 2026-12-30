@@ -1,7 +1,7 @@
 import Combine
 import SwiftUI
 
-enum WaveMode: String, CaseIterable {
+enum WaveMode: String, CaseIterable, Codable {
   case waves = "Waves"
   case photons = "Single photons"
   case paths = "Which path"
@@ -88,16 +88,7 @@ struct WaveBench: View {
               "View",
               selection: Binding(
                 get: { s.waveMode },
-                set: { mode in
-                  guard s.waveMode != mode else { return }
-                  s.waveMode = mode
-                  if mode != .photons {
-                    s.edit(1) { $0.distinguishability = mode == .paths ? 1 : 0 }
-                  }
-                  last = ProcessInfo.processInfo.systemUptime
-                  paused = false
-                  draw(clear: true)
-                })
+                set: { s.changeWaveMode($0) })
             ) {
               ForEach(WaveMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 380)
@@ -136,6 +127,8 @@ struct WaveBench: View {
             width: max(1, geo.size.width - 40),
             height: max(100, geo.size.height * 0.68 - (photons ? 230 : 194))
           )
+          .onReceive(s.playbackCommand) { last = ProcessInfo.processInfo.systemUptime; paused.toggle() }
+          .overlay { MeasurementLayer(tools: s.measurements) }
           .clipShape(RoundedRectangle(cornerRadius: 10))
           if photons {
             HStack {
@@ -164,6 +157,11 @@ struct WaveBench: View {
             .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2)
         }
         .monospacedDigit().padding(20)
+      }
+      .onChange(of: s.waveMode) {
+        last = ProcessInfo.processInfo.systemUptime
+        paused = false
+        draw(clear: true)
       }
       .onChange(of: s.revision, initial: true) {
         if displayedRevision != s.revision { draw(clear: true) }

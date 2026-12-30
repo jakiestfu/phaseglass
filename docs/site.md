@@ -38,6 +38,16 @@ New experiments join automatically through the catalog. The offline build genera
 
 To test locally, run `scripts/package-mac.sh`, then `open -a "$PWD/target/release/Phaseglass.app" 'phaseglass://open/simulation/gr-kerr'`. Try `phaseglass://open/study/nebula` and `phaseglass://open/simulation/nebula` to check independent namespaces. A plain `cargo run` does not register the scheme.
 
+## Shared setups
+
+In Phaseglass 0.3 or later on Mac, press **⇧⌘C** or choose **Copy Experiment Link**. Anyone with the URL can read the setup and annotations. Send the link to someone with the app, or use **File → Open Link from Clipboard** to try it in a source build.
+
+The website opens a catalog preview. Choose **Open shared setup** to load the saved parameters, camera, rendering mode and measurement marks in the Mac app. The preview image and parameter defaults describe the original example. A custom bench has no catalog preview. The setup stays in the URL fragment, so opening a link requires no upload or hosting service for the data.
+
+The link contains one setup. Live simulations restart from that configuration. Use simulation files for retained solver state and camera keyframes. Timeline tracks, project history, painted live fields and exported images stay local. For setups too large for a link, use **Save As** and share the file. Measurement marks travel in links only.
+
+The website matches a catalog path or `open/bench/custom` and forwards the versioned payload after an explicit click. The app bounds both the encoded and expanded sizes, checks the route and validates the configuration with Rust before installing it. See [ExperimentLinks.swift](../macos/ExperimentLinks.swift).
+
 ## Publishing
 
 The [publish workflow](../.github/workflows/publish.yml) runs on pushes to main and can be started from Actions. It tests the workspace, builds the Apple silicon app on macOS 26 and verifies the signature inside the ZIP. The build uses ad hoc signing and has no Apple notarization.

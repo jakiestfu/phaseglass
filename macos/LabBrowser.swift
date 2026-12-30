@@ -122,20 +122,27 @@ struct LabBrowser: View {
   }
   private func header(_ rows: [LibraryEntry]) -> some View {
     VStack(spacing: 9) {
-      Button {
-        reset()
-        s.showHome()
-      } label: {
-        HStack(spacing: 8) {
-          Image(systemName: home ? "house.fill" : "house").frame(width: 18)
-          Text("Home").fontWeight(.medium)
-          Spacer()
-        }
-        .padding(.horizontal, 9).frame(height: 30)
-        .background(home ? Color.primary.opacity(0.11) : .clear, in: .rect(cornerRadius: 9))
-        .contentShape(.rect)
-      }.buttonStyle(.plain).help("Home (⌘1)")
-        .accessibilityAddTraits(home ? .isSelected : [])
+      HStack(spacing: 8) {
+        Button {
+          reset()
+          s.showHome()
+        } label: {
+          HStack(spacing: 8) {
+            Image(systemName: home ? "house.fill" : "house").frame(width: 18)
+            Text("Home").fontWeight(.medium)
+            Spacer()
+          }
+          .padding(.horizontal, 9).frame(height: 30)
+          .background(home ? Color.primary.opacity(0.11) : .clear, in: .rect(cornerRadius: 9))
+          .contentShape(.rect)
+        }.buttonStyle(.plain).help("Home (⌘1)")
+          .accessibilityAddTraits(home ? .isSelected : [])
+        Button { s.commandPalette = true } label: {
+          Text("⌘K").font(.callout.weight(.medium)).foregroundStyle(.secondary)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(.quaternary.opacity(0.55), in: .rect(cornerRadius: 6))
+        }.buttonStyle(.plain).accessibilityLabel("Command Palette").help("Command Palette (⌘K)")
+      }
       HStack(spacing: 6) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
         TextField("Search experiments", text: $query.text).textFieldStyle(.plain).focused($focus)
