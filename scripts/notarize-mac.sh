@@ -29,6 +29,9 @@ sign() (
   printf '%s' "$APPLE_CERTIFICATE_BASE64" | base64 -D > "$work/identity.p12"
   security create-keychain -p "$password" "$keychain"
   security unlock-keychain -p "$password" "$keychain"
+  # codesign also resolves identities via the user search list, even when
+  # find-identity succeeds with an explicit path. This job has its own VM.
+  security list-keychains -d user -s "$keychain"
   security import "$work/identity.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
   rm -f "$work/identity.p12"
   unset APPLE_CERTIFICATE_BASE64 APPLE_CERTIFICATE_PASSWORD
@@ -36,7 +39,7 @@ sign() (
   identity=$(security find-identity -v -p codesigning "$keychain" |
     awk -v team="($APPLE_TEAM_ID)" '/"Developer ID Application: / && index($0, team) {print $2}')
   [[ "$identity" =~ ^[[:xdigit:]]{40}$ ]] || { echo "Expected one valid Developer ID Application identity for this team." >&2; exit 1; }
-  codesign --force --keychain "$keychain" --sign "$identity" --options runtime --timestamp "$app"
+  codesign --force --sign "$identity" --options runtime --timestamp "$app"
   verify_signature "$app"
 )
 
