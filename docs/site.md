@@ -50,7 +50,11 @@ The website matches a catalog path or `open/bench/custom` and forwards the versi
 
 ## Publishing
 
-The [publish workflow](../.github/workflows/publish.yml) runs on pushes to main and can be started from Actions. It tests the workspace, builds the Apple silicon app on macOS 26 and verifies the signature inside the ZIP. The build uses ad hoc signing and has no Apple notarization.
+The [publish workflow](../.github/workflows/publish.yml) runs on pushes to main and can be started from Actions. It tests the workspace, builds the Apple silicon app on macOS 26 and verifies the signature inside the ZIP. New versions go to a separate macOS runner for Developer ID signing, a secure timestamp and Apple notarization. After Apple accepts the submission, CI staples the ticket to the app, rebuilds the ZIP and checks the extracted app with Gatekeeper. Only that archive and its checksum can reach a new GitHub release. Existing releases retain their original signatures.
+
+Configure the `mac-release` GitHub environment for the `main` branch only. Store the Developer ID Application certificate and private key as a password-protected, base64-encoded PKCS#12 in `APPLE_CERTIFICATE_BASE64`, with its password in `APPLE_CERTIFICATE_PASSWORD`. Set `APPLE_TEAM_ID`, `APPLE_ID` (the developer account email) and `APPLE_APP_PASSWORD` (a dedicated [app-specific password](https://support.apple.com/en-us/102654)). Keep keys out of the repository. The temporary runner keychain is deleted after signing.
+
+To check a rotated signing identity without submitting to Apple or publishing, run `gh workflow run publish.yml --ref main -f signing_check=true`. For a failed submission, inspect the notarization step and use its submission ID with `xcrun notarytool log` under the same team. Correct the issue and rerun the workflow.
 
 To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip` and its SHA-256 checksum. On later pushes with the same version, it preserves the existing release. The deployment waits until the latest release contains the matching download.
 

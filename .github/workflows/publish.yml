@@ -4,10 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      signing_check:
+        description: Test Developer ID signing only, without submitting or publishing
+        type: boolean
+        default: false
 
 # Finish publishing a version before the next build updates the download page.
 concurrency:
-  group: publish-phaseglass
+  group: ${{ inputs.signing_check && 'check-phaseglass-signing' || 'publish-phaseglass' }}
   cancel-in-progress: false
 
 permissions:
@@ -20,6 +25,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      new_release: ${{ steps.version.outputs.new_release }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,6 +36,8 @@ jobs:
           cargo test --release --locked --example homepage
       - name: Build and verify the Mac app and Pages site
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           test "$(uname -m)" = arm64
           scripts/package-mac.sh --pages
@@ -42,44 +50,101 @@ jobs:
           grep -Fq 'phaseglass://open/' target/pages/index.html
           test -s target/pages/hero.mp4
           grep -Fq 'releases/latest/download/Phaseglass.zip' target/pages/index.html
-          cd site
-          shasum -a 256 Phaseglass.zip > Phaseglass.zip.sha256
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "v$version" ]]; then
+            echo "new_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new_release=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mac-app
-          path: |
-            site/Phaseglass.zip
-            site/Phaseglass.zip.sha256
+          name: mac-build
+          path: site/Phaseglass.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: target/pages
 
-  release:
+  notarize:
     needs: build
+    if: needs.build.outputs.new_release == 'true' || inputs.signing_check
+    runs-on: macos-26
+    environment: mac-release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mac-build
+      - name: Verify the build before loading signing credentials
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          ditto -x -k Phaseglass.zip "$RUNNER_TEMP/product"
+          app="$RUNNER_TEMP/product/Phaseglass.app"
+          codesign --verify --deep --strict "$app"
+          test "v$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$TAG"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = local.phaseglass.optics
+      - name: Sign with Developer ID and the hardened runtime
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash scripts/notarize-mac.sh sign
+      - name: Submit to Apple, staple the ticket and verify the final download
+        if: ${{ !inputs.signing_check }}
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash scripts/notarize-mac.sh notarize
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.signing_check }}
+        with:
+          name: mac-notarized
+          path: |
+            ${{ runner.temp }}/Phaseglass.zip
+            ${{ runner.temp }}/Phaseglass.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [build, notarize]
+    if: >-
+      !cancelled() && !inputs.signing_check && needs.build.result == 'success' &&
+      (needs.build.outputs.new_release == 'false' || needs.notarize.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.build.outputs.new_release == 'true'
         with:
-          name: mac-app
+          name: mac-notarized
       - name: Publish each Cargo version once
+        if: needs.build.outputs.new_release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           sha256sum -c Phaseglass.zip.sha256
-          if ! gh release view "$TAG" >/dev/null; then
-            gh release create "$TAG" Phaseglass.zip Phaseglass.zip.sha256 \
+          gh release create "$TAG" Phaseglass.zip Phaseglass.zip.sha256 \
               --target "$GITHUB_SHA" --latest --title "Phaseglass $TAG" \
               --notes 'For Apple silicon Macs running macOS 26 or later. Download Phaseglass.zip, unzip it and move Phaseglass.app to Applications.
 
-          This build is ad hoc signed and has not been notarized by Apple. macOS may block it on first launch. The README includes instructions for building from source.'
-          fi
+          Signed with Developer ID and notarized by Apple.'
+      - name: Verify the latest download before deploying Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
           # Never send visitors to a missing, draft or mismatched asset.
           for _ in {1..6}; do
             if gh api "repos/$GH_REPO/releases/latest" | jq -e --arg tag "$TAG" \
@@ -92,6 +157,7 @@ jobs:
 
   pages:
     needs: release
+    if: "!cancelled() && needs.release.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
