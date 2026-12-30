@@ -1,4 +1,8 @@
+#if PHASEGLASS_WEB
+import Foundation
+#else
 import SwiftUI
+#endif
 
 /// Keep the short explanation separate from the solver’s precise model limits.
 struct Principle {
@@ -37,6 +41,7 @@ struct Principle {
     reference = URL(string: doc.1)!
   }
 
+  #if !PHASEGLASS_WEB
   static func sourceFile(
     player: WorldLab? = nil, study: Study? = nil, line: Bool = false, wave: Bool = false
   ) -> String {
@@ -63,6 +68,7 @@ struct Principle {
     }
     return "crates/" + file
   }
+  #endif
 
   static let catalog: [String: Principle] = {
     var entries = [String: Principle]()
@@ -975,9 +981,7 @@ struct Principle {
       "worlds")
     return entries
   }()
-}
 
-@MainActor extension Studio {
   static let benchGuides = [
     "Newton’s prism": "refraction", "Double slit": "slit",
     "Laser focusing": "lens",
@@ -991,6 +995,23 @@ struct Principle {
     "RGB mixer": "mix",
     "Multipass cell": "mirror",
   ]
+}
+
+#if PHASEGLASS_WEB
+// The static site reads the same explanations, exercises and references as the Mac app.
+extension Principle: Encodable {}
+@main enum ExportGuides {
+  static func main() throws {
+    var guides = Principle.catalog
+    for (name, key) in Principle.benchGuides {
+      guides["bench-" + name] = Principle.catalog[key]!
+    }
+    FileHandle.standardOutput.write(try JSONEncoder().encode(guides))
+  }
+}
+#else
+@MainActor extension Studio {
+  static let benchGuides = Principle.benchGuides
 
   var principleKey: String {
     if inWorlds { return "world:" + worlds.lab.id }
@@ -1144,3 +1165,5 @@ private struct GuideAdjustment: View {
     }
   }
 }
+
+#endif

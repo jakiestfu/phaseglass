@@ -4,6 +4,13 @@ mod labs;
 #[path = "../src/links.rs"]
 mod links;
 
+#[path = "homepage/guides.rs"]
+mod guides;
+
+const BASE: &str = "https://jakiestfu.github.io/phaseglass/";
+const DOWNLOAD: &str =
+    "https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip";
+
 use serde_json::json;
 use std::{
     fs,
@@ -180,6 +187,27 @@ fn base64(encoded: &std::process::Output) -> String {
         .collect()
 }
 
+fn published_image(path: &Path) -> String {
+    let name = path.file_name().unwrap().to_str().unwrap();
+    let output = Path::new("target/pages");
+    if path.starts_with("docs") {
+        let webp = path.with_extension("webp");
+        let webp = webp.file_name().unwrap().to_str().unwrap();
+        if Command::new("cwebp")
+            .args(["-quiet", "-q", "94", "-sharp_yuv"])
+            .arg(path)
+            .arg("-o")
+            .arg(output.join(webp))
+            .status()
+            .is_ok_and(|s| s.success())
+        {
+            return webp.into();
+        }
+    }
+    fs::copy(path, output.join(name)).unwrap();
+    name.into()
+}
+
 fn image(path: &Path) -> String {
     // Optionally compress the documentation screenshots without changing the source PNGs.
     let mut mime = path.extension().unwrap().to_str().unwrap();
@@ -338,17 +366,45 @@ fn main() {
         .lines()
         .collect::<Vec<_>>()
         .join(" ");
+    let index = if pages {
+        guides::publish(&mut data, architecture)
+    } else {
+        String::new()
+    };
+    let summary = format!(
+        "Explore {count} physics experiments in Phaseglass, a free, open-source Mac app. Study light, black holes, quantum effects and particle beams with hands-on guides."
+    );
+    let schema = json!({
+        "@context":"https://schema.org", "@type":"SoftwareApplication",
+        "name":"Phaseglass", "applicationCategory":"EducationalApplication",
+        "operatingSystem":"macOS 26 or later", "url":BASE, "description":description,
+        "downloadUrl":DOWNLOAD,"image":format!("{BASE}og.jpg"),
+        "license":"https://github.com/jakiestfu/phaseglass/blob/main/LICENSE",
+        "offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}
+    });
     let mut page = fs::read_to_string("site/page.html.in")
         .unwrap()
-        .replace("{{base}}", "https://jakiestfu.github.io/phaseglass/")
+        .replace("{{base}}", BASE)
+        .replace("{{summary}}", &summary)
+        .replace("{{schema}}", &schema.to_string().replace('<', "\\u003c"))
+        .replace("{{index}}", &index)
+        .replace(
+            "{{icon-src}}",
+            if pages { r#"src="AppIcon.png""# } else { "" },
+        )
         .replace("{{description}}", &description)
         .replace("{{architecture}}", architecture)
         .replace("{{version}}", env!("CARGO_PKG_VERSION"))
         .replace("{{total}}", &count.to_string());
-    // Inline the artwork so the page works directly from disk.
+    // Keep the offline build self-contained and let Pages cache artwork independently.
     while let Some(start) = page.find("{{image ") {
         let end = start + page[start..].find("}}").unwrap();
-        let url = image(Path::new(&page[start + 8..end]));
+        let path = Path::new(&page[start + 8..end]);
+        let url = if pages {
+            published_image(path)
+        } else {
+            image(path)
+        };
         page.replace_range(start..end + 2, &url);
     }
     page = page.replace("{{catalog}}", &data.to_string().replace('<', "\\u003c"));
@@ -364,11 +420,11 @@ fn main() {
             .unwrap();
         }
         page = page
+            .replace("{{download}}", DOWNLOAD)
             .replace(
-                "{{download}}",
-                "https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip",
+                "{{poster}}",
+                &published_image(Path::new("site/media/hero.jpg")),
             )
-            .replace("{{poster}}", &image(Path::new("site/media/hero.jpg")))
             .replace("{{movie}}", "");
         "target/pages/index.html"
     } else {

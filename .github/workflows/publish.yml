@@ -35,7 +35,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the site for the version available to download
-        if: inputs.site_only
+        if: inputs.site_only || (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[site only] '))
         id: site
         env:
           GH_TOKEN: ${{ github.token }}
@@ -43,17 +43,18 @@ jobs:
           test "$(uname -m)" = arm64
           tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cargo test --release --locked --example homepage
           cargo run --release --locked --example homepage -- --pages
           sed -i '' -E "s/Version [0-9]+[.][0-9]+[.][0-9]+ /Version ${tag#v} /" target/pages/index.html
           grep -Fq "Version ${tag#v} " target/pages/index.html
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Test the Rust workspace
-        if: ${{ !inputs.site_only }}
+        if: steps.site.outcome == 'skipped'
         run: |
           cargo test --workspace --release --locked
           cargo test --release --locked --example homepage
       - name: Build and verify the Mac app and Pages site
-        if: ${{ !inputs.site_only }}
+        if: steps.site.outcome == 'skipped'
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,8 +76,10 @@ jobs:
           else
             echo "new_release=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Check static experiment pages, sitemap and app links
+        run: python3 scripts/check-site.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !inputs.site_only }}
+        if: steps.site.outcome == 'skipped'
         with:
           name: mac-build
           path: site/Phaseglass.zip

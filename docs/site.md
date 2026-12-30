@@ -28,9 +28,17 @@ Select any timeline segment to pause on a scene. Select its name for the experim
 
 The video pipeline renders one 960 × 480 WebP per simulation, study, optical bench and accelerator stage. Run `scripts/render-hero.py --previews-only` to refresh the stills without encoding the movie. A normal reel render or `--publish` also refreshes them. The quick `--sheet` and local `--movie-only` paths skip this step.
 
-New experiments join automatically through the catalog. The offline build generates missing previews and embeds every image for use without a server. Pages waits for a dialog to open, then loads the selected preview and preloads its two neighbors. Its build checks every file and fails on missing or truncated assets, so commit [the previews](../site/media/previews/) with catalog changes.
+New experiments join automatically through the catalog. The offline build generates missing previews and embeds every image for use without a server. The gallery loads images as you scroll. A dialog preloads both neighboring previews. Its build checks every file and fails on missing or truncated assets, so commit [the previews](../site/media/previews/) with catalog changes.
 
 [previews.json](../site/previews.json) contains optional framing adjustments keyed by filename without the extension. Simulations advance 24 ticks by default. Use the same camera, exposure, warmup and control options as the reel. Single frames sample the midpoint of each range. For example, `simulation-astro-roche` captures a close pass. The empty scene shows an example with two jets. Accelerator previews use the normalized `station` along the beamline. These settings affect the stills only.
+
+## Experiment guides and discovery
+
+The Pages build compiles [PhysicsGuide.swift](../macos/PhysicsGuide.swift) with Swift’s Foundation framework. It combines the app’s guides with the solver catalog and writes one HTML page per experiment and accelerator stage. A normal click opens the quick view. Use **Read the physics guide** or open a catalog link in a new tab for the full page. The offline build keeps the quick views in a single file.
+
+Stable URLs follow the app routing keys. For example, [Photon rings](https://jakiestfu.github.io/phaseglass/experiments/simulation/gr-kerr/) opens `phaseglass://open/simulation/gr-kerr`. Keep existing keys when renaming an experiment. The [sitemap](https://jakiestfu.github.io/phaseglass/sitemap.xml) includes the homepage, guides and their preview images.
+
+Run `python3 scripts/check-site.py` after the Pages build to check the generated HTML, sitemap, metadata and links. Publishing runs the same check before uploading Pages.
 
 ## Opening experiments on Mac
 
@@ -68,7 +76,7 @@ Add short release notes in `scripts/releases/vX.Y.Z.html` as an HTML fragment. C
 
 To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip`, its SHA-256 checksum and `appcast.xml`. On later pushes with the same version, it preserves the existing release. The deployment waits until the latest release contains the matching download.
 
-For a website-only correction while a new app is awaiting notarization, use `gh workflow run publish.yml --ref main -f site_only=true`. This keeps the public download version and its existing signed feed. The pre-Sparkle v0.3.0 release has no feed.
+For a website-only correction while a new app is awaiting notarization, start the commit subject with `[site only] ` or use `gh workflow run publish.yml --ref main -f site_only=true`. This keeps the public download version and its existing signed feed. The pre-Sparkle v0.3.0 release has no feed.
 
 Pages serves `target/pages/index.html` and a separate MP4. All download buttons use [the latest release asset](https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip). To preview this build, run `cargo run --release --locked --example homepage -- --pages`.
 
