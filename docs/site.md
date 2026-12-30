@@ -68,6 +68,8 @@ Add short release notes in `scripts/releases/vX.Y.Z.html` as an HTML fragment. C
 
 To ship a new app version, bump the root package version in `Cargo.toml`, update `Cargo.lock` and push both files to main. The workflow creates the corresponding GitHub Release (for example, `v0.1.0`) with `Phaseglass.zip`, its SHA-256 checksum and `appcast.xml`. On later pushes with the same version, it preserves the existing release. The deployment waits until the latest release contains the matching download.
 
+For a website-only correction while a new app is awaiting notarization, use `gh workflow run publish.yml --ref main -f site_only=true`. This keeps the public download version and its existing signed feed. The pre-Sparkle v0.3.0 release has no feed.
+
 Pages serves `target/pages/index.html` and a separate MP4. All download buttons use [the latest release asset](https://github.com/jakiestfu/phaseglass/releases/latest/download/Phaseglass.zip). To preview this build, run `cargo run --release --locked --example homepage -- --pages`.
 
 To update the reel, edit `site/hero.json` and run `scripts/render-hero.py --publish` on a Mac with Metal. Commit the configuration and `site/media/` together. The workflow checks their hashes and reuses those frames without requiring a GPU on the build runner. The offline page still embeds the movie and looks for a local ZIP.
