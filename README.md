@@ -13,7 +13,7 @@
 
 ![Newton’s prism on the native Mac optical bench, with the glass inspector and power spectrum](docs/newton.png)
 
-**Apple silicon · macOS 26 or later.** Unzip the download and move Phaseglass to Applications. The [release](https://github.com/jakiestfu/phaseglass/releases/latest) is ad hoc signed. Apple hasn’t notarized it, so macOS may block the first launch.
+**Apple silicon · macOS 26 or later.** Unzip the download and move Phaseglass to Applications. Starting with v0.3.1, [Mac releases](https://github.com/jakiestfu/phaseglass/releases) are signed with Developer ID and notarized by Apple.
 
 ## Inside the lab
 

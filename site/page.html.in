@@ -386,7 +386,7 @@ footer a:hover { color: white }
   <h2>Phaseglass for Mac.</h2>
   <a class="cta" href="{{download}}"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
   <div class="requirements">Free &nbsp;·&nbsp; Version {{version}} &nbsp;·&nbsp; macOS 26+ &nbsp;·&nbsp; {{architecture}}</div>
-  <p class="requirements">Ad hoc signed. Apple has not notarized this build, so macOS may block it on first open.</p>
+  <p class="requirements">{{signing}}</p>
 </section>
 </main>
 <footer class="wrap flex between"><span>Phaseglass</span><a href="#overview">Back to top</a></footer>
